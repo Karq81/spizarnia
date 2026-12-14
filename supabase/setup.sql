@@ -62,6 +62,16 @@ drop policy if exists "domownicy" on public.ustawienia;
 create policy "domownicy" on public.ustawienia
   for all to authenticated using (true) with check (true);
 
+-- ------------------------- uprawnienia dla aplikacji -------------------------
+-- Same reguły (policies) nie wystarczą: role API muszą jeszcze mieć GRANT.
+-- Przy nowym projekcie Supabase zwykle nadaje je sam, ale wpisujemy to wprost,
+-- żeby plik działał niezależnie od ustawień projektu.
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.produkty   to authenticated;
+grant select, insert, update, delete on public.dopiski    to authenticated;
+grant select, insert, update, delete on public.ustawienia to authenticated;
+
 -- ------------------------- zmiany na żywo -------------------------
 -- Dzięki temu telefon żony w sklepie sam się odświeża, gdy mąż
 -- coś zmieni w domu — i odwrotnie.
