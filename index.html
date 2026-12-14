@@ -167,6 +167,48 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   padding:11px 13px;font-size:14px;margin:12px 0;display:none;
 }
 .brama .blad.widac{display:block}
+
+/* --- dyktowanie --- */
+.mik{
+  width:104px;height:104px;border-radius:50%;border:0;margin:6px auto 10px;
+  display:grid;place-items:center;font-size:42px;cursor:pointer;
+  background:var(--zielen);color:#f7f3ea;box-shadow:0 3px 10px rgba(0,0,0,.18);
+}
+.mik.slucha{
+  background:var(--czerwien);
+  animation:puls 1.3s ease-in-out infinite;
+}
+@keyframes puls{
+  0%,100%{box-shadow:0 0 0 0 rgba(157,59,47,.45)}
+  50%    {box-shadow:0 0 0 17px rgba(157,59,47,0)}
+}
+.mik:disabled{background:var(--linia);color:var(--szary);cursor:default;animation:none}
+.mik-opis{text-align:center;color:var(--szary);font-size:14px;margin-bottom:12px}
+.podglad .poz .pod b{color:var(--zielen)}
+.podglad input[type=number]{
+  width:74px;padding:8px;text-align:center;font:inherit;font-weight:600;
+  border:1px solid var(--linia);border-radius:10px;background:var(--tlo);color:var(--tekst);
+}
+.wyrzuc{
+  border:0;background:none;color:var(--szary);font-size:21px;
+  width:34px;height:34px;cursor:pointer;line-height:1;
+}
+.przyklad{font-size:13px;color:var(--szary);line-height:1.8}
+.przyklad code{background:var(--zielen-jasna);color:var(--zielen);padding:2px 7px;border-radius:7px;font-size:13px}
+
+/* --- zakładki miejsc (Wszystko / Lodówka / …) --- */
+.miejsca{
+  display:flex;gap:7px;overflow-x:auto;padding:0 0 11px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.miejsca::-webkit-scrollbar{display:none}
+.miejsca button{
+  flex:none;border:1px solid var(--linia);background:var(--karta);color:var(--szary);
+  border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;
+  cursor:pointer;white-space:nowrap;
+}
+.miejsca button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.miejsca button .ile{opacity:.65;font-weight:500;margin-left:4px}
 </style>
 </head>
 <body>
@@ -182,10 +224,13 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
   <!-- ========== SPIŻARNIA ========== -->
   <section class="widok akt" id="w-spizarnia">
+    <div class="miejsca" id="miejsca"></div>
     <input class="szukaj" id="szukajka" type="search" placeholder="Szukaj produktu…" autocomplete="off">
     <div id="spizarnia-lista"></div>
     <div style="height:12px"></div>
-    <button class="btn glowny pelny" id="btn-dodaj">+ Dodaj produkt</button>
+    <button class="btn glowny pelny" id="btn-dyktuj">🎤 Powiedz, co mamy</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-dodaj">+ Dodaj produkt</button>
     <div style="height:8px"></div>
     <button class="btn pelny" id="btn-szybko">Szybkie wpisywanie wielu produktów</button>
   </section>
@@ -196,6 +241,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <div style="height:12px"></div>
     <div class="rzad">
       <input class="szukaj" id="dopisek" placeholder="Dopisz coś do listy…" autocomplete="off">
+      <button class="btn" id="btn-mik-zakupy" title="Podyktuj">🎤</button>
       <button class="btn glowny" id="btn-dopisz">Dodaj</button>
     </div>
     <div style="height:12px"></div>
@@ -272,7 +318,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <div class="dwa">
       <div class="pole"><label for="p-kat">Gdzie leży</label>
         <select id="p-kat">
-          <option value="lodowka">Lodówka</option>
+          <option value="lodowka">Lodówka — półki</option>
+          <option value="drzwi">Lodówka — drzwi</option>
           <option value="zamrazarka">Zamrażarka</option>
           <option value="szafka">Szafka / spiżarnia</option>
           <option value="warzywa">Warzywa i owoce</option>
@@ -355,8 +402,41 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   </div>
 </div>
 
+
+<!-- okno: dyktowanie -->
+<div class="okno" id="okno-dyktowanie">
+  <div class="srodek">
+    <h3>Powiedz, co macie w domu</h3>
+
+    <button class="mik" id="mik" aria-label="Mów">🎤</button>
+    <div class="mik-opis" id="mik-opis">Dotknij i mów</div>
+
+    <div class="pole">
+      <label for="dyk-tekst">Co usłyszałem (możesz poprawić)</label>
+      <textarea id="dyk-tekst" style="min-height:92px"
+        placeholder="mamy dwadzieścia jajek, trzy jogurty, marchewki, mleko się skończyło"></textarea>
+    </div>
+
+    <div class="przyklad" id="dyk-przyklad">
+      Mów normalnie, po przecinku:<br>
+      <code>mamy 20 jajek</code> <code>trzy jogurty</code> <code>kilo marchewki</code> <code>mleko się skończyło</code>
+    </div>
+
+    <div style="height:12px"></div>
+    <button class="btn glowny pelny" id="dyk-rozpoznaj">Pokaż, co z tego wyszło</button>
+
+    <div class="podglad" id="dyk-podglad"></div>
+
+    <div style="height:12px"></div>
+    <div class="rzad">
+      <button class="btn glowny" id="dyk-zapisz" style="flex:1;display:none">Zapisz wszystko</button>
+      <button class="btn" id="dyk-zamknij">Zamknij</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

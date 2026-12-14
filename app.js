@@ -16,13 +16,17 @@ const KLUCZ_MAIL    = 'spizarnia.mail';
 
 const KATEGORIE = {
   lodowka:    'Lodówka',
+  drzwi:      'Drzwi lodówki',
   zamrazarka: 'Zamrażarka',
   szafka:     'Szafka / spiżarnia',
   warzywa:    'Warzywa i owoce',
   chemia:     'Chemia i dom',
   inne:       'Inne'
 };
-const KOLEJNOSC = ['lodowka','warzywa','zamrazarka','szafka','chemia','inne'];
+const KOLEJNOSC = ['lodowka','drzwi','warzywa','zamrazarka','szafka','chemia','inne'];
+const ETYKIETY  = { ok:'OK', ostroznie:'OSTROŻNIE', unikac:'UNIKAĆ' };
+const SKROTY    = { lodowka:'Lodówka', drzwi:'Drzwi', warzywa:'Warzywa',
+                    zamrazarka:'Zamrażarka', szafka:'Szafka', chemia:'Chemia', inne:'Inne' };
 
 /* ---------------- stan ---------------- */
 
@@ -264,13 +268,43 @@ $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
 /* ---------------- spiżarnia ---------------- */
 
+let miejsce = 'wszystko';     // która zakładka miejsca jest wybrana
+
+function rysujMiejsca(){
+  const cel = $('#miejsca');
+  const ile = (k) => dane.produkty.filter(p => p.kategoria === k).length;
+  let html = '<button data-miejsce="wszystko"' + (miejsce === 'wszystko' ? ' class="akt"' : '') +
+             '>Wszystko<span class="ile">' + dane.produkty.length + '</span></button>';
+  for (const k of KOLEJNOSC){
+    const n = ile(k);
+    if (!n) continue;
+    html += '<button data-miejsce="' + k + '"' + (miejsce === k ? ' class="akt"' : '') +
+            '>' + SKROTY[k] + '<span class="ile">' + n + '</span></button>';
+  }
+  cel.innerHTML = html;
+}
+
+$('#miejsca').onclick = (e) => {
+  const b = e.target.closest('[data-miejsce]');
+  if (!b) return;
+  miejsce = b.dataset.miejsce;
+  rysujSpizarnie();
+};
+
 function rysujSpizarnie(){
   const szukane = ($('#szukajka').value || '').trim().toLowerCase();
-  const wybrane = dane.produkty.filter(p => !szukane || p.nazwa.toLowerCase().includes(szukane));
+  const wybrane = dane.produkty
+    .filter(p => miejsce === 'wszystko' || p.kategoria === miejsce)
+    .filter(p => !szukane || p.nazwa.toLowerCase().includes(szukane));
   const cel = $('#spizarnia-lista');
 
+  rysujMiejsca();
+
   if (!dane.produkty.length){
-    cel.innerHTML = '<div class="pusto">Pusto. Zacznij od <b>szybkiego wpisywania</b> — wpisz, co macie w domu, po jednym w linii.</div>';
+    cel.innerHTML =
+      '<div class="pusto">Pusto. Powiedz, co macie, albo wpisz to z klawiatury.</div>' +
+      '<button class="btn pelny" id="btn-start-lodowka">Wczytaj spis ze zdjęć lodówki</button>';
+    $('#btn-start-lodowka').onclick = wczytajSpisZdjec;
     odswiezLicznik();
     return;
   }
@@ -286,7 +320,7 @@ function rysujSpizarnie(){
     for (const p of grupa){
       const brak = konczySie(p);
       const zn =
-        (p.dieta ? '<span class="zn ' + p.dieta + '">' + p.dieta.toUpperCase() + '</span>' : '') +
+        (p.dieta ? '<span class="zn ' + p.dieta + '">' + ETYKIETY[p.dieta] + '</span>' : '') +
         (brak ? '<span class="zn konczy">KUPIĆ</span>' : '');
       html +=
         '<div class="poz' + (brak ? ' brak' : '') + '">' +
@@ -607,6 +641,27 @@ $('#btn-zasady').onclick = () => {
   alert('Zasady zapisane dla całego domu. Będą dołączane do każdego pytania o posiłek.');
 };
 
+/* ---------------- spis odczytany ze zdjęć lodówki ---------------- */
+
+async function wczytajSpisZdjec(){
+  let spis;
+  try{
+    const odp = await fetch('start-lodowka.json');
+    spis = await odp.json();
+  }catch(e){ return alert('Nie udało się wczytać spisu.'); }
+
+  if (!confirm('Dopisać ' + spis.produkty.length + ' pozycji odczytanych ze zdjęć lodówki?\n\n' +
+               'Liczby to tyle, ile widać na zdjęciu — przejrzyj je potem i popraw.')) return;
+
+  for (const s of spis.produkty){
+    const wiersz = { id: nowyId(), kupione: false, ...s };
+    dane.produkty.push(wiersz);
+    dopiszDoKolejki('zapisz', 'produkty', wiersz);
+  }
+  zapiszCache();
+  rysujSpizarnie();
+}
+
 /* ---------------- kopia zapasowa ---------------- */
 
 $('#btn-eksport').onclick = () => {
@@ -669,3 +724,310 @@ rysujSpizarnie();
   await pobierzWszystko();
   nasluchuj();
 })();
+
+/* ======================================================================
+   DYKTOWANIE
+
+   Dwie warstwy, bo telefony różnie to obsługują:
+   1. mikrofon wbudowany w stronę (Chrome na Androidzie) — jedno dotknięcie,
+   2. zwykłe pole tekstowe — tam działa mikrofon z klawiatury telefonu,
+      który jest wszędzie, iPhone'a też.
+   Rozpoznawanie tekstu jest wspólne dla obu, więc nikt nie zostaje bez niczego.
+
+   Nic nie zapisuje się po cichu: najpierw pokazujemy, co z tego wyszło.
+   ====================================================================== */
+
+const SMIECI = new Set([
+  'mamy','mam','jest','sa','są','zostalo','zostało','zostaly','jeszcze','chyba',
+  'tam','no','w','domu','lodowce','lodówce','szafce','takie','to','tego','tez','też',
+  'dodaj','dopisz','kup','kupic','kupić','potrzeba','potrzebujemy','trzeba','oraz','i','a'
+]);
+
+const LICZBY = {
+  zero:0, jeden:1, jedna:1, jedno:1, dwa:2, dwie:2, dwoje:2, trzy:3, cztery:4,
+  piec:5, szesc:6, siedem:7, osiem:8, dziewiec:9, dziesiec:10,
+  jedenascie:11, dwanascie:12, trzynascie:13, czternascie:14, pietnascie:15,
+  szesnascie:16, siedemnascie:17, osiemnascie:18, dziewietnascie:19,
+  dwadziescia:20, trzydziesci:30, czterdziesci:40, piecdziesiat:50,
+  szescdziesiat:60, siedemdziesiat:70, osiemdziesiat:80, dziewiecdziesiat:90, sto:100,
+  pol:0.5, pół:0.5, poltora:1.5, kilka:3, kilkanascie:15, pare:3, tuzin:12
+};
+const DZIESIATKI = new Set(['dwadziescia','trzydziesci','czterdziesci','piecdziesiat',
+                            'szescdziesiat','siedemdziesiat','osiemdziesiat','dziewiecdziesiat']);
+
+const JEDNOSTKI = {
+  kilo:'kg', kilogram:'kg', kilogramy:'kg', kilogramow:'kg', kg:'kg',
+  gram:'g', gramy:'g', gramow:'g', deko:'g', dekagramow:'g', g:'g',
+  litr:'l', litry:'l', litrow:'l', litra:'l', l:'l',
+  mililitrow:'ml', ml:'ml',
+  opakowanie:'opak.', opakowania:'opak.', opakowan:'opak.', paczka:'opak.',
+  paczki:'opak.', paczek:'opak.', karton:'opak.', kartony:'opak.', puszka:'opak.',
+  puszki:'opak.', sloik:'opak.', sloiki:'opak.', butelka:'opak.', butelki:'opak.',
+  sztuka:'szt.', sztuki:'szt.', sztuk:'szt.', szt:'szt.'
+};
+
+/* Najczęstsze odmiany, które mówi się inaczej niż pisze w spiżarni.
+   Reszta łapie się na porównaniu początków słów. */
+const ODMIANY = {
+  jajek:'jajka', jaja:'jajka', jajko:'jajka', jajek:'jajka',
+  marchewki:'marchew', marchewka:'marchew', marchewek:'marchew', marchewke:'marchew',
+  jogurty:'jogurt', jogurtow:'jogurt', jogurtu:'jogurt',
+  mleka:'mleko', masla:'maslo', chleba:'chleb', sera:'ser', serka:'serek',
+  maki:'maka', ryzu:'ryz', makaronu:'makaron', cukru:'cukier', soli:'sol',
+  jablek:'jablka', bananow:'banany', pomidorow:'pomidory', ogorkow:'ogorki',
+  ziemniakow:'ziemniaki', cebuli:'cebula', kurczaka:'kurczak', dyni:'dynia',
+  cukinii:'cukinia', kaszy:'kasza', twarogu:'twarog', olejow:'olej', oleju:'olej'
+};
+
+const bezOgonkow = (t) => String(t).toLowerCase()
+  .replace(/ą/g,'a').replace(/ć/g,'c').replace(/ę/g,'e').replace(/ł/g,'l')
+  .replace(/ń/g,'n').replace(/ó/g,'o').replace(/ś/g,'s').replace(/ż|ź/g,'z')
+  .replace(/\s+/g,' ').trim();
+
+/* Znaki interpunkcyjne na spacje — ale kropka w „2.5” zostaje. */
+const naSlowa = (t) => bezOgonkow(t)
+  .replace(/[!?:()„”"']/g,' ').replace(/\.(?!\d)/g,' ')
+  .replace(/[,;](?!\d)/g,' ')
+  .split(/\s+/).filter(Boolean);
+
+function wspolnyPoczatek(a, b){
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+}
+
+/* Szukamy produktu, który już jest w spiżarni. Przy wątpliwościach wolimy
+   powiedzieć „nowy produkt” niż po cichu zmienić niewłaściwą rzecz. */
+function dopasujProdukt(nazwa){
+  const szukane = naSlowa(nazwa).map(s => ODMIANY[s] || s);
+  let najlepszy = null, najlepsza = 0;
+
+  for (const p of dane.produkty){
+    const slowa = naSlowa(p.nazwa);
+    for (const a of slowa){
+      for (const b of szukane){
+        if (a.length < 3 || b.length < 3) continue;
+        const wsp = wspolnyPoczatek(a, b);
+        const ocena = wsp / Math.max(a.length, b.length);
+        if (wsp >= 4 && ocena >= 0.6 && ocena > najlepsza){ najlepsza = ocena; najlepszy = p; }
+      }
+    }
+  }
+  return najlepszy;
+}
+
+function rozpoznajTekst(tekst){
+  const kawalki = bezOgonkow(tekst)
+    .replace(/(\d)[.,](\d)/g, '$1\u00b7$2')      // 2,5 kg nie może się rozpaść
+    .split(/[,;]| i | oraz | a | plus /)
+    .map(k => k.trim()).filter(Boolean);
+
+  const wynik = [];
+
+  for (const kawalek of kawalki){
+    // „mleko się skończyło”, „nie ma mleka”, „brak chleba”
+    const pusty = /(skonczyl|skonczyi|brak|nie ma|wyszlo|zabraklo)/.test(kawalek);
+
+    let slowa = naSlowa(kawalek.replace(/\u00b7/g, '.'))
+      .filter(s => !SMIECI.has(s))
+      .filter(s => !/^(sie|skonczyl\w*|brak|nie|ma|wyszlo|zabraklo)$/.test(s));
+
+    let ilosc = null, jednostka = null;
+    const reszta = [];
+
+    for (let i = 0; i < slowa.length; i++){
+      const s = slowa[i];
+
+      // liczba cyframi
+      const cyfra = Number(s.replace(',', '.'));
+      if (!Number.isNaN(cyfra) && s !== ''){ ilosc = cyfra; continue; }
+
+      // liczba słowami, także złożona: „dwadzieścia pięć”
+      if (LICZBY[s] !== undefined){
+        let l = LICZBY[s];
+        if (DZIESIATKI.has(s) && LICZBY[slowa[i+1]] !== undefined && LICZBY[slowa[i+1]] < 10){
+          l += LICZBY[slowa[i+1]]; i++;
+        }
+        ilosc = l; continue;
+      }
+
+      if (JEDNOSTKI[s]){ jednostka = JEDNOSTKI[s]; continue; }
+
+      reszta.push(s);
+    }
+
+    if (!reszta.length) continue;
+
+    const nazwaMowiona = reszta.map(s => ODMIANY[s] || s).join(' ');
+    const stary = dopasujProdukt(nazwaMowiona);
+
+    wynik.push({
+      nazwa:    stary ? stary.nazwa : nazwaMowiona.replace(/\b\w/, z => z.toUpperCase()),
+      mowione:  nazwaMowiona,
+      produkt:  stary,
+      ilosc:    pusty ? 0 : (ilosc === null ? 1 : ilosc),
+      jednostka: jednostka || (stary ? stary.jednostka : 'szt.'),
+      pusty
+    });
+  }
+  return wynik;
+}
+
+/* ---------------- ekran dyktowania ---------------- */
+
+let znalezione = [];
+
+function otworzDyktowanie(){
+  znalezione = [];
+  $('#dyk-tekst').value = '';
+  $('#dyk-podglad').innerHTML = '';
+  $('#dyk-zapisz').style.display = 'none';
+  $('#okno-dyktowanie').classList.add('akt');
+  przygotujMikrofon();
+}
+$('#btn-dyktuj').onclick   = otworzDyktowanie;
+$('#dyk-zamknij').onclick  = () => { stopMikrofon(); $('#okno-dyktowanie').classList.remove('akt'); };
+
+$('#dyk-rozpoznaj').onclick = () => {
+  const tekst = $('#dyk-tekst').value.trim();
+  if (!tekst) return alert('Najpierw powiedz albo wpisz, co macie.');
+  znalezione = rozpoznajTekst(tekst);
+  rysujPodglad();
+};
+
+function rysujPodglad(){
+  const cel = $('#dyk-podglad');
+  if (!znalezione.length){
+    cel.innerHTML = '<div class="pusto">Nic z tego nie wyłapałem. Spróbuj prościej, np. „dwadzieścia jajek, trzy jogurty”.</div>';
+    $('#dyk-zapisz').style.display = 'none';
+    return;
+  }
+
+  let html = '<div class="sekcja"><h2>Zapiszę to tak</h2><div class="lista">';
+  znalezione.forEach((z, i) => {
+    const opis = z.pusty
+      ? '<b>skończyło się</b> — wpiszę 0'
+      : (z.produkt
+          ? 'było ' + ladnaIlosc(z.produkt.ilosc) + ' ' + z.produkt.jednostka + ' → <b>będzie ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka + '</b>'
+          : '<b>nowy produkt</b> · ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka);
+    html +=
+      '<div class="poz">' +
+        '<div class="opis">' +
+          '<div class="nazwa">' + bezpieczny(z.nazwa) + '</div>' +
+          '<div class="pod">' + opis + '</div>' +
+        '</div>' +
+        '<input type="number" min="0" step="0.5" inputmode="decimal" value="' + z.ilosc + '" data-ile="' + i + '">' +
+        '<button class="wyrzuc" data-wyrzuc="' + i + '" aria-label="usuń">✕</button>' +
+      '</div>';
+  });
+  html += '</div></div>';
+  cel.innerHTML = html;
+  $('#dyk-zapisz').style.display = '';
+}
+
+$('#dyk-podglad').oninput = (e) => {
+  const pole = e.target.closest('[data-ile]');
+  if (pole) znalezione[Number(pole.dataset.ile)].ilosc = Math.max(0, Number(pole.value) || 0);
+};
+$('#dyk-podglad').onclick = (e) => {
+  const x = e.target.closest('[data-wyrzuc]');
+  if (!x) return;
+  znalezione.splice(Number(x.dataset.wyrzuc), 1);
+  rysujPodglad();
+};
+
+$('#dyk-zapisz').onclick = () => {
+  let zmienione = 0, nowe = 0;
+  for (const z of znalezione){
+    if (z.produkt){
+      z.produkt.ilosc = z.ilosc;
+      dopiszDoKolejki('zapisz', 'produkty', z.produkt);
+      zmienione++;
+    } else {
+      const wiersz = {
+        id: nowyId(), nazwa: z.nazwa, kategoria: 'szafka',
+        jednostka: z.jednostka, ilosc: z.ilosc, minimum: 1, dieta: null, kupione: false
+      };
+      dane.produkty.push(wiersz);
+      dopiszDoKolejki('zapisz', 'produkty', wiersz);
+      nowe++;
+    }
+  }
+  stopMikrofon();
+  $('#okno-dyktowanie').classList.remove('akt');
+  rysujSpizarnie();
+  alert('Zapisane. Poprawione: ' + zmienione + ', nowe: ' + nowe +
+        (nowe ? '\n\nNowym produktom ustaw jeszcze, gdzie leżą i kiedy kupować.' : ''));
+};
+
+/* ---------------- mikrofon ---------------- */
+
+const Sluchacz = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sluch = null, slucha = false, docelowePole = null;
+
+function przygotujMikrofon(){
+  if (Sluchacz) return;
+  $('#mik').disabled = true;
+  $('#mik-opis').innerHTML =
+    'Ta przeglądarka nie ma własnego mikrofonu.<br>' +
+    'Dotknij pola niżej i użyj <b>mikrofonu na klawiaturze telefonu</b> — wyjdzie na to samo.';
+}
+
+function stopMikrofon(){
+  if (sluch){ try{ sluch.stop(); }catch(e){} }
+  slucha = false;
+  $('#mik').classList.remove('slucha');
+}
+
+function sluchaj(pole, przyciskMik, opis){
+  if (!Sluchacz){
+    if (pole) pole.focus();
+    return;
+  }
+  if (slucha){ stopMikrofon(); return; }
+
+  docelowePole = pole;
+  sluch = new Sluchacz();
+  sluch.lang = 'pl-PL';
+  sluch.continuous = true;
+  sluch.interimResults = true;
+
+  let juz = pole.value ? pole.value.trim() + ', ' : '';
+
+  sluch.onstart = () => {
+    slucha = true;
+    przyciskMik.classList.add('slucha');
+    if (opis) opis.textContent = 'Słucham… dotknij jeszcze raz, żeby skończyć';
+  };
+  sluch.onresult = (e) => {
+    let gotowe = '', wpada = '';
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) gotowe += t + ', '; else wpada += t;
+    }
+    if (gotowe) juz += gotowe;
+    pole.value = (juz + wpada).replace(/,\s*,/g, ',').replace(/^\s*,\s*/, '');
+  };
+  sluch.onerror = (e) => {
+    stopMikrofon();
+    if (opis) opis.textContent = e.error === 'not-allowed'
+      ? 'Nie dostałem dostępu do mikrofonu. Możesz wpisać ręcznie niżej.'
+      : 'Mikrofon się rozłączył. Dotknij, żeby spróbować znowu.';
+  };
+  sluch.onend = () => {
+    slucha = false;
+    przyciskMik.classList.remove('slucha');
+    if (opis) opis.textContent = pole.value ? 'Gotowe — sprawdź tekst niżej' : 'Dotknij i mów';
+  };
+
+  try{ sluch.start(); }
+  catch(e){ stopMikrofon(); }
+}
+
+$('#mik').onclick = () => sluchaj($('#dyk-tekst'), $('#mik'), $('#mik-opis'));
+
+$('#btn-mik-zakupy').onclick = function(){
+  if (!Sluchacz){ $('#dopisek').focus(); return; }
+  sluchaj($('#dopisek'), this, null);
+  this.textContent = slucha ? '⏹' : '🎤';
+};
