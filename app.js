@@ -28,6 +28,44 @@ const ETYKIETY  = { ok:'OK', ostroznie:'OSTROŻNIE', unikac:'UNIKAĆ' };
 const SKROTY    = { lodowka:'Lodówka', drzwi:'Drzwi', warzywa:'Warzywa',
                     zamrazarka:'Zamrażarka', szafka:'Szafka', chemia:'Chemia', inne:'Inne' };
 
+/* ---------------- ile czego wytrzymuje ---------------- */
+
+let TRWALOSC = { domyslnie: 14, dni: {} };
+
+fetch('trwalosc.json').then(r => r.json()).then(d => { TRWALOSC = d; })
+  .catch(() => { /* trudno, nowe produkty dostaną wartość domyślną */ });
+
+/* Ile dni zostało do zjedzenia. null, gdy nie wiadomo. */
+function zostaloDni(p){
+  if (!p.trwalosc || !p.wstawiono) return null;
+  const start = new Date(String(p.wstawiono).slice(0,10) + 'T00:00:00');
+  if (isNaN(start)) return null;
+  const dzis = new Date(); dzis.setHours(0,0,0,0);
+  const minelo = Math.round((dzis - start) / 86400000);
+  return p.trwalosc - minelo;
+}
+
+/* Orientacyjna trwałość dla nowego produktu, po nazwie. */
+function zgadnijTrwalosc(nazwa){
+  const n = bezOgonkow(nazwa);
+  for (const [k, v] of Object.entries(TRWALOSC.dni))
+    if (k.includes(' ') && n.includes(bezOgonkow(k))) return v;
+
+  let naj = null, ocena = 0;
+  for (const [k, v] of Object.entries(TRWALOSC.dni)){
+    if (k.includes(' ')) continue;
+    for (const s of naSlowa(n)){
+      if (s.length < 3) continue;
+      const w = wspolnyPoczatek(bezOgonkow(k), s);
+      const o = w / Math.max(k.length, s.length);
+      if (w >= 4 && o >= 0.6 && o > ocena){ ocena = o; naj = v; }
+    }
+  }
+  return naj || TRWALOSC.domyslnie;
+}
+
+const dzisiaj = () => new Date().toISOString().slice(0,10);
+
 /* ---------------- stan ---------------- */
 
 let db        = null;      // klient Supabase
@@ -273,8 +311,13 @@ let miejsce = 'wszystko';     // która zakładka miejsca jest wybrana
 function rysujMiejsca(){
   const cel = $('#miejsca');
   const ile = (k) => dane.produkty.filter(p => p.kategoria === k).length;
+  const pilne = dane.produkty.filter(p => { const z = zostaloDni(p); return z !== null && z <= 3; }).length;
+
   let html = '<button data-miejsce="wszystko"' + (miejsce === 'wszystko' ? ' class="akt"' : '') +
              '>Wszystko<span class="ile">' + dane.produkty.length + '</span></button>';
+  if (pilne)
+    html += '<button data-miejsce="termin"' + (miejsce === 'termin' ? ' class="akt"' : '') +
+            '>Do zjedzenia<span class="ile">' + pilne + '</span></button>';
   for (const k of KOLEJNOSC){
     const n = ile(k);
     if (!n) continue;
@@ -294,7 +337,11 @@ $('#miejsca').onclick = (e) => {
 function rysujSpizarnie(){
   const szukane = ($('#szukajka').value || '').trim().toLowerCase();
   const wybrane = dane.produkty
-    .filter(p => miejsce === 'wszystko' || p.kategoria === miejsce)
+    .filter(p => {
+      if (miejsce === 'wszystko') return true;
+      if (miejsce === 'termin'){ const z = zostaloDni(p); return z !== null && z <= 3; }
+      return p.kategoria === miejsce;
+    })
     .filter(p => !szukane || p.nazwa.toLowerCase().includes(szukane));
   const cel = $('#spizarnia-lista');
 
@@ -319,7 +366,15 @@ function rysujSpizarnie(){
     html += '<div class="sekcja"><h2>' + KATEGORIE[kat] + '</h2><div class="lista">';
     for (const p of grupa){
       const brak = konczySie(p);
+      const zostalo = zostaloDni(p);
+      let termin = '';
+      if (zostalo !== null){
+        if (zostalo < 0)       termin = '<span class="zn termin">PO TERMINIE</span>';
+        else if (zostalo === 0) termin = '<span class="zn termin">DZIŚ</span>';
+        else if (zostalo <= 3)  termin = '<span class="zn wkrotce">ZA ' + zostalo + (zostalo === 1 ? ' DZIEŃ' : ' DNI') + '</span>';
+      }
       const zn =
+        termin +
         (p.dieta ? '<span class="zn ' + p.dieta + '">' + ETYKIETY[p.dieta] + '</span>' : '') +
         (brak ? '<span class="zn konczy">KUPIĆ</span>' : '');
       html +=
@@ -327,7 +382,9 @@ function rysujSpizarnie(){
           '<div class="opis" data-edytuj="' + p.id + '">' +
             '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
             '<div class="pod">zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-              (p.minimum > 0 ? ' · kupić przy ' + ladnaIlosc(p.minimum) : '') + '</div>' +
+              (zostalo !== null && zostalo > 3 ? ' · zjeść w ' + zostalo + ' dni' : '') +
+              (zostalo !== null && zostalo < 0 ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
+              '</div>' +
           '</div>' +
           '<div class="ilosc">' +
             '<button data-mniej="' + p.id + '" aria-label="mniej">−</button>' +
@@ -390,6 +447,8 @@ function otworzProdukt(id){
   $('#p-ilosc').value = edytowany ? edytowany.ilosc : 1;
   $('#p-min').value   = edytowany ? (edytowany.minimum ?? 0) : 0;
   $('#p-dieta').value = edytowany ? (edytowany.dieta || '') : '';
+  $('#p-trwalosc').value  = edytowany ? (edytowany.trwalosc ?? '') : '';
+  $('#p-wstawiono').value = edytowany ? String(edytowany.wstawiono || dzisiaj()).slice(0,10) : dzisiaj();
   $('#p-usun').style.display = edytowany ? '' : 'none';
   $('#okno-produkt').classList.add('akt');
   if (!edytowany) setTimeout(() => $('#p-nazwa').focus(), 50);
@@ -408,7 +467,9 @@ $('#p-zapisz').onclick = () => {
     jednostka: $('#p-jedn').value,
     ilosc:   Math.max(0, Number($('#p-ilosc').value) || 0),
     minimum: Math.max(0, Number($('#p-min').value)   || 0),
-    dieta:   $('#p-dieta').value || null
+    dieta:   $('#p-dieta').value || null,
+    trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa),
+    wstawiono: $('#p-wstawiono').value || dzisiaj()
   };
   let wiersz;
   if (edytowany){ Object.assign(edytowany, pola); wiersz = edytowany; }
@@ -453,7 +514,8 @@ $('#szybko-zapisz').onclick = () => {
     let wiersz;
     if (juz){ juz.ilosc = ilosc; juz.kategoria = kategoria; wiersz = juz; }
     else {
-      wiersz = { id: nowyId(), nazwa, kategoria, jednostka: 'szt.', ilosc, minimum: 1, dieta: null, kupione: false };
+      wiersz = { id: nowyId(), nazwa, kategoria, jednostka: 'szt.', ilosc, minimum: 1, dieta: null,
+                 kupione: false, trwalosc: zgadnijTrwalosc(nazwa), wstawiono: dzisiaj() };
       dane.produkty.push(wiersz);
     }
     dopiszDoKolejki('zapisz', 'produkty', wiersz);
@@ -559,6 +621,8 @@ $('#btn-kupione').onclick = () => {
     if (ile === null) continue;
     p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + (Number(String(ile).replace(',','.')) || 0)) * 100) / 100);
     p.kupione = false;
+    p.wstawiono = dzisiaj();                 // swiezy towar, licznik od nowa
+    if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa);
     dopiszDoKolejki('zapisz', 'produkty', p);
   }
   for (const d of kupioneDopiski) dopiszDoKolejki('skasuj', 'dopiski', d);
@@ -654,7 +718,8 @@ async function wczytajSpisZdjec(){
                'Liczby to tyle, ile widać na zdjęciu — przejrzyj je potem i popraw.')) return;
 
   for (const s of spis.produkty){
-    const wiersz = { id: nowyId(), kupione: false, ...s };
+    const wiersz = { id: nowyId(), kupione: false, trwalosc: zgadnijTrwalosc(s.nazwa),
+                     wstawiono: dzisiaj(), ...s };
     dane.produkty.push(wiersz);
     dopiszDoKolejki('zapisz', 'produkty', wiersz);
   }
@@ -940,13 +1005,15 @@ $('#dyk-zapisz').onclick = () => {
   let zmienione = 0, nowe = 0;
   for (const z of znalezione){
     if (z.produkt){
+      if (z.ilosc > z.produkt.ilosc) z.produkt.wstawiono = dzisiaj();   // doszlo swieze
       z.produkt.ilosc = z.ilosc;
       dopiszDoKolejki('zapisz', 'produkty', z.produkt);
       zmienione++;
     } else {
       const wiersz = {
         id: nowyId(), nazwa: z.nazwa, kategoria: 'szafka',
-        jednostka: z.jednostka, ilosc: z.ilosc, minimum: 1, dieta: null, kupione: false
+        jednostka: z.jednostka, ilosc: z.ilosc, minimum: 1, dieta: null, kupione: false,
+        trwalosc: zgadnijTrwalosc(z.nazwa), wstawiono: dzisiaj()
       };
       dane.produkty.push(wiersz);
       dopiszDoKolejki('zapisz', 'produkty', wiersz);
