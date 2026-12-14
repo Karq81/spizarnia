@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spiżarnia</title>
+<meta name="theme-color" content="#2f4a36">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='78' font-size='78'>🧺</text></svg>">
+<style>
+:root{
+  --tlo:#f7f3ea; --karta:#fffdf8; --tekst:#2b2a26; --szary:#7d7a70;
+  --zielen:#2f4a36; --zielen-jasna:#e4ece3; --linia:#e6e0d2;
+  --czerwien:#9d3b2f; --czerwien-tlo:#fbeae7;
+  --zolty:#8a6a15; --zolty-tlo:#fbf2da;
+  --cien:0 1px 3px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--tlo); color:var(--tekst);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+
+/* --- górny pasek --- */
+.gora{
+  position:sticky;top:0;z-index:40;background:var(--zielen);color:#f7f3ea;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display:flex;align-items:center;gap:10px;
+}
+.gora h1{font-size:19px;flex:1}
+.gora .licznik{font-size:13px;opacity:.75}
+
+/* --- treść --- */
+main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
+.widok{display:none}
+.widok.akt{display:block}
+
+/* --- szukajka i przyciski --- */
+.szukaj{
+  width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--linia);
+  border-radius:12px;background:var(--karta);color:var(--tekst);box-shadow:var(--cien);
+}
+.szukaj:focus{outline:2px solid var(--zielen);outline-offset:-1px}
+.rzad{display:flex;gap:8px;align-items:center}
+.btn{
+  border:1px solid var(--linia);background:var(--karta);color:var(--tekst);
+  border-radius:12px;padding:11px 14px;font:inherit;font-weight:600;
+  cursor:pointer;box-shadow:var(--cien);
+}
+.btn:active{transform:translateY(1px)}
+.btn.glowny{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.btn.pelny{width:100%;justify-content:center}
+.btn.maly{padding:7px 11px;font-size:14px;font-weight:600}
+
+/* --- sekcje kategorii --- */
+.sekcja{margin:18px 0 0}
+.sekcja>h2{
+  font-size:13px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--szary);margin:0 4px 7px;
+}
+.lista{background:var(--karta);border:1px solid var(--linia);border-radius:14px;overflow:hidden;box-shadow:var(--cien)}
+
+/* --- produkt --- */
+.poz{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--linia)}
+.poz:first-child{border-top:0}
+.poz .opis{flex:1;min-width:0}
+.poz .nazwa{font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.poz .pod{font-size:13px;color:var(--szary);margin-top:1px}
+.poz.brak .nazwa{color:var(--czerwien)}
+.ilosc{display:flex;align-items:center;gap:2px;flex:none}
+.ilosc button{
+  width:36px;height:36px;border:1px solid var(--linia);background:var(--tlo);
+  border-radius:10px;font-size:19px;line-height:1;color:var(--tekst);cursor:pointer;
+}
+.ilosc button:active{background:var(--zielen-jasna)}
+.ilosc .ile{min-width:54px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+
+/* --- znaczniki --- */
+.zn{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.zn.unikac{background:var(--czerwien-tlo);color:var(--czerwien)}
+.zn.ostroznie{background:var(--zolty-tlo);color:var(--zolty)}
+.zn.ok{background:var(--zielen-jasna);color:var(--zielen)}
+.zn.konczy{background:var(--czerwien-tlo);color:var(--czerwien)}
+
+/* --- lista zakupów --- */
+.zak{display:flex;align-items:center;gap:12px;padding:14px 12px;border-top:1px solid var(--linia);cursor:pointer}
+.zak:first-child{border-top:0}
+.zak .ptak{
+  width:28px;height:28px;flex:none;border:2px solid var(--linia);border-radius:9px;
+  display:grid;place-items:center;font-size:17px;color:transparent;background:var(--tlo);
+}
+.zak.kupione .ptak{background:var(--zielen);border-color:var(--zielen);color:#fff}
+.zak.kupione .tytul{text-decoration:line-through;color:var(--szary)}
+.zak .tytul{flex:1;font-weight:600}
+
+/* --- pusto / notka --- */
+.pusto{text-align:center;color:var(--szary);padding:34px 20px;font-size:15px}
+.notka{
+  background:var(--karta);border:1px solid var(--linia);border-radius:14px;
+  padding:14px;margin:14px 0;font-size:14px;color:var(--szary);box-shadow:var(--cien);
+}
+.notka b{color:var(--tekst)}
+.ostrzezenie{background:var(--zolty-tlo);border-color:#e8d9ae;color:#5d4a16}
+.ostrzezenie b{color:#4a3a10}
+
+/* --- okno --- */
+.okno{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.okno.akt{display:flex}
+.okno .srodek{
+  background:var(--tlo);width:100%;max-width:560px;border-radius:18px 18px 0 0;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;
+}
+.okno h3{font-size:17px;margin-bottom:12px}
+.pole{margin:12px 0}
+.pole label{display:block;font-size:13px;color:var(--szary);margin-bottom:5px;font-weight:600}
+.pole input,.pole select,.pole textarea{
+  width:100%;padding:11px 12px;font:inherit;border:1px solid var(--linia);
+  border-radius:11px;background:var(--karta);color:var(--tekst);
+}
+.pole textarea{min-height:150px;resize:vertical;line-height:1.55}
+.dwa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* --- dolny pasek --- */
+.pasek{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
+  background:var(--karta);border-top:1px solid var(--linia);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.pasek button{
+  flex:1;background:none;border:0;padding:9px 2px 10px;font:inherit;font-size:11px;
+  color:var(--szary);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.pasek button .ik{font-size:21px;line-height:1}
+.pasek button.akt{color:var(--zielen);font-weight:700}
+.pasek button .kropka{
+  position:absolute;transform:translate(13px,-3px);background:var(--czerwien);color:#fff;
+  font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:999px;
+  display:grid;place-items:center;padding:0 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="gora">
+  <h1>Spiżarnia</h1>
+  <span class="licznik" id="licznik"></span>
+</div>
+
+<main>
+
+  <!-- ========== SPIŻARNIA ========== -->
+  <section class="widok akt" id="w-spizarnia">
+    <input class="szukaj" id="szukajka" type="search" placeholder="Szukaj produktu…" autocomplete="off">
+    <div id="spizarnia-lista"></div>
+    <div style="height:12px"></div>
+    <button class="btn glowny pelny" id="btn-dodaj">+ Dodaj produkt</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-szybko">Szybkie wpisywanie wielu produktów</button>
+  </section>
+
+  <!-- ========== ZAKUPY ========== -->
+  <section class="widok" id="w-zakupy">
+    <div id="zakupy-lista"></div>
+    <div style="height:12px"></div>
+    <div class="rzad">
+      <input class="szukaj" id="dopisek" placeholder="Dopisz coś do listy…" autocomplete="off">
+      <button class="btn glowny" id="btn-dopisz">Dodaj</button>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn pelny" id="btn-kupione">Odhaczone kupione — schowaj i uzupełnij stan</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-wyslij">Wyślij listę (SMS, WhatsApp…)</button>
+  </section>
+
+  <!-- ========== KUCHNIA ========== -->
+  <section class="widok" id="w-kuchnia">
+    <div class="notka">
+      <b>Co dziś ugotować?</b><br>
+      Zbiorę to, co macie teraz w domu, razem z Waszymi zasadami diety, i przygotuję gotowe pytanie.
+      Wkleicie je w Claude i pytacie dalej, o co chcecie.
+    </div>
+    <button class="btn glowny pelny" id="btn-pytanie">Przygotuj pytanie o posiłek</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-pytanie-tydzien">Przygotuj pytanie o plan na tydzień</button>
+    <div id="podglad-pytania"></div>
+  </section>
+
+  <!-- ========== DIETA ========== -->
+  <section class="widok" id="w-dieta">
+    <div class="notka ostrzezenie">
+      <b>Uwaga.</b> Poniższe zasady to ogólne, powszechnie znane wskazówki diety lekkostrawnej —
+      nie są zaleceniem lekarskim. <b>Potwierdźcie je u swojego lekarza lub dietetyka</b> i wpiszcie tutaj to,
+      co dostaniecie od nich. Aplikacja trzyma Wasze zasady, nie moje.
+    </div>
+    <div class="pole">
+      <label for="zasady">Nasze zasady (możesz pisać po swojemu)</label>
+      <textarea id="zasady"></textarea>
+    </div>
+    <button class="btn glowny pelny" id="btn-zasady">Zapisz zasady</button>
+
+    <div class="sekcja">
+      <h2>Oznaczenia przy produktach</h2>
+      <div class="lista">
+        <div class="poz"><span class="zn ok">OK</span><div class="opis"><div class="pod">Dobrze tolerowane, można jeść</div></div></div>
+        <div class="poz"><span class="zn ostroznie">OSTROŻNIE</span><div class="opis"><div class="pod">W małych ilościach, nie codziennie</div></div></div>
+        <div class="poz"><span class="zn unikac">UNIKAĆ</span><div class="opis"><div class="pod">Lepiej nie — pokaże ostrzeżenie na liście zakupów</div></div></div>
+      </div>
+    </div>
+
+    <div class="sekcja">
+      <h2>Kopia zapasowa</h2>
+      <div style="height:7px"></div>
+      <button class="btn pelny" id="btn-eksport">Zapisz kopię wszystkich danych do pliku</button>
+      <div style="height:8px"></div>
+      <button class="btn pelny" id="btn-import">Wczytaj dane z pliku</button>
+      <input type="file" id="plik" accept="application/json" hidden>
+      <div class="notka">
+        Dane siedzą teraz <b>tylko w tym telefonie</b>. Żona ma u siebie osobną listę.
+        Wspólną listę dla obojga dołożymy w następnym kroku — wtedy ta kopia pozwoli przenieść to,
+        co już wpisaliście.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="pasek">
+  <button data-widok="spizarnia" class="akt"><span class="ik">🧺</span>Spiżarnia</button>
+  <button data-widok="zakupy"><span class="ik">🛒</span>Zakupy</button>
+  <button data-widok="kuchnia"><span class="ik">🍲</span>Kuchnia</button>
+  <button data-widok="dieta"><span class="ik">📋</span>Dieta</button>
+</nav>
+
+<!-- okno: dodawanie / edycja produktu -->
+<div class="okno" id="okno-produkt">
+  <div class="srodek">
+    <h3 id="okno-tytul">Nowy produkt</h3>
+    <div class="pole"><label for="p-nazwa">Nazwa</label><input id="p-nazwa" autocomplete="off"></div>
+    <div class="dwa">
+      <div class="pole"><label for="p-kat">Gdzie leży</label>
+        <select id="p-kat">
+          <option value="lodowka">Lodówka</option>
+          <option value="zamrazarka">Zamrażarka</option>
+          <option value="szafka">Szafka / spiżarnia</option>
+          <option value="warzywa">Warzywa i owoce</option>
+          <option value="chemia">Chemia i dom</option>
+          <option value="inne">Inne</option>
+        </select>
+      </div>
+      <div class="pole"><label for="p-jedn">Jednostka</label>
+        <select id="p-jedn">
+          <option value="szt.">szt.</option>
+          <option value="opak.">opak.</option>
+          <option value="kg">kg</option>
+          <option value="g">g</option>
+          <option value="l">l</option>
+          <option value="ml">ml</option>
+        </select>
+      </div>
+    </div>
+    <div class="dwa">
+      <div class="pole"><label for="p-ilosc">Ile mamy</label><input id="p-ilosc" type="number" min="0" step="0.5" inputmode="decimal"></div>
+      <div class="pole"><label for="p-min">Kupić, gdy spadnie do</label><input id="p-min" type="number" min="0" step="0.5" inputmode="decimal"></div>
+    </div>
+    <div class="pole"><label for="p-dieta">Dieta</label>
+      <select id="p-dieta">
+        <option value="">— nie oznaczone —</option>
+        <option value="ok">OK — dobrze tolerowane</option>
+        <option value="ostroznie">Ostrożnie — w małych ilościach</option>
+        <option value="unikac">Unikać</option>
+      </select>
+    </div>
+    <div class="rzad">
+      <button class="btn glowny" id="p-zapisz" style="flex:1">Zapisz</button>
+      <button class="btn" id="p-anuluj">Anuluj</button>
+    </div>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="p-usun" style="color:var(--czerwien)">Usuń ten produkt</button>
+  </div>
+</div>
+
+<!-- okno: szybkie wpisywanie -->
+<div class="okno" id="okno-szybko">
+  <div class="srodek">
+    <h3>Szybkie wpisywanie</h3>
+    <div class="notka">
+      Wpisz produkty, <b>każdy w osobnej linii</b>. Możesz dopisać ilość i gdzie leży, np.<br>
+      <code>mleko 2 lodowka</code> &nbsp;·&nbsp; <code>ryż 1 szafka</code> &nbsp;·&nbsp; <code>marchew</code>
+    </div>
+    <div class="pole"><textarea id="szybko-tekst" placeholder="mleko 2 lodowka&#10;jajka 10 lodowka&#10;ryż 1 szafka&#10;marchew 1 warzywa"></textarea></div>
+    <div class="rzad">
+      <button class="btn glowny" id="szybko-zapisz" style="flex:1">Dodaj wszystkie</button>
+      <button class="btn" id="szybko-anuluj">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<!-- okno: gotowe pytanie -->
+<div class="okno" id="okno-pytanie">
+  <div class="srodek">
+    <h3>Gotowe pytanie</h3>
+    <div class="pole"><textarea id="pytanie-tekst" style="min-height:230px"></textarea></div>
+    <button class="btn glowny pelny" id="pytanie-kopiuj">Skopiuj i otwórz Claude</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="pytanie-zamknij">Zamknij</button>
+  </div>
+</div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
