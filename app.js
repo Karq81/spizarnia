@@ -91,7 +91,9 @@ function ladnaIlosc(n){
   const l = Math.round(Number(n) * 100) / 100;
   return Number.isInteger(l) ? String(l) : String(l).replace('.', ',');
 }
-function konczySie(p){ return Number(p.ilosc) <= Number(p.minimum || 0); }
+function konczySie(p){
+  return p.chce_kupic === true || Number(p.ilosc) <= Number(p.minimum || 0);
+}
 
 /* ---------------- pamięć telefonu (kopia na czas bez zasięgu) ---------------- */
 
@@ -386,6 +388,9 @@ function rysujSpizarnie(){
               (zostalo !== null && zostalo < 0 ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
               '</div>' +
           '</div>' +
+          '<button class="koszyk' + (p.chce_kupic ? ' akt' : '') + '" data-koszyk="' + p.id + '"' +
+            ' aria-label="' + (p.chce_kupic ? 'usuń z listy zakupów' : 'dodaj do listy zakupów') + '"' +
+            ' title="' + (p.chce_kupic ? 'Jest na liście zakupów' : 'Dodaj do listy zakupów') + '">🛒</button>' +
           '<div class="ilosc">' +
             '<button data-mniej="' + p.id + '" aria-label="mniej">−</button>' +
             '<span class="ile">' + ladnaIlosc(p.ilosc) + '</span>' +
@@ -421,10 +426,21 @@ $('#spizarnia-lista').onclick = (e) => {
   const mniej  = e.target.closest('[data-mniej]');
   const wiecej = e.target.closest('[data-wiecej]');
   const edyt   = e.target.closest('[data-edytuj]');
+  const kosz   = e.target.closest('[data-koszyk]');
+  if (kosz)   return przelaczKoszyk(kosz.dataset.koszyk);
   if (mniej)  return zmien(mniej.dataset.mniej, -1);
   if (wiecej) return zmien(wiecej.dataset.wiecej, +1);
   if (edyt)   return otworzProdukt(edyt.dataset.edytuj);
 };
+
+/* Reczne wrzucenie do koszyka - niezaleznie od tego, ile jeszcze zostalo. */
+function przelaczKoszyk(id){
+  const p = dane.produkty.find(x => x.id === id);
+  if (!p) return;
+  p.chce_kupic = !p.chce_kupic;
+  rysujSpizarnie(); rysujZakupy();
+  dopiszDoKolejki('zapisz', 'produkty', p);
+}
 
 function zmien(id, o){
   const p = dane.produkty.find(x => x.id === id);
@@ -541,7 +557,8 @@ function rysujZakupy(){
 
   if (!braki.length && !dane.dopiski.length){
     cel.innerHTML = '<div class="pusto">Nic nie trzeba kupować. 🎉<br><br>' +
-      'Lista robi się sama: gdy ilość produktu spadnie do ustawionego progu, pojawi się tutaj.</div>';
+      'Lista robi się sama: gdy ilość produktu spadnie do ustawionego progu, pojawi się tutaj.<br>' +
+      'Możesz też dorzucić cokolwiek ręcznie — dotknij 🛒 przy produkcie w spiżarni.</div>';
     odswiezLicznik();
     return;
   }
@@ -621,6 +638,7 @@ $('#btn-kupione').onclick = () => {
     if (ile === null) continue;
     p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + (Number(String(ile).replace(',','.')) || 0)) * 100) / 100);
     p.kupione = false;
+    p.chce_kupic = false;                    // zalatwione, schodzi z listy
     p.wstawiono = dzisiaj();                 // swiezy towar, licznik od nowa
     if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa);
     dopiszDoKolejki('zapisz', 'produkty', p);

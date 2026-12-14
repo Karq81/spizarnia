@@ -72,6 +72,10 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .poz .nazwa{font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .poz .pod{font-size:13px;color:var(--szary);margin-top:1px}
 .poz.brak .nazwa{color:var(--czerwien)}
+.koszyk{flex:none;width:40px;height:40px;border:1px solid var(--linia);background:transparent;
+  border-radius:11px;font-size:18px;line-height:1;cursor:pointer;opacity:.4;padding:0}
+.koszyk.akt{opacity:1;background:var(--zielen-jasna);border-color:var(--zielen)}
+.koszyk:active{transform:scale(.92)}
 .ilosc{display:flex;align-items:center;gap:2px;flex:none}
 .ilosc button{
   width:36px;height:36px;border:1px solid var(--linia);background:var(--tlo);
@@ -443,6 +447,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
