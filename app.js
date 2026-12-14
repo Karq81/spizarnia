@@ -1,12 +1,18 @@
 'use strict';
 
 /* ======================================================================
-   Spiżarnia — dane trzymane na razie w pamięci telefonu (localStorage).
-   Następny krok: wspólna baza dla dwóch telefonów. Cała wymiana danych
-   przechodzi przez wczytaj() i zapisz(), więc podmiana to jedno miejsce.
+   Spiżarnia — wspólna lista domu.
+
+   Dane leżą w bazie Supabase, więc oba telefony widzą to samo.
+   Każda zmiana idzie najpierw na ekran, potem do bazy. Gdy nie ma zasięgu,
+   zmiany czekają w kolejce i wyjdą same, kiedy zasięg wróci — to jest
+   ważne, bo odhaczanie listy dzieje się w sklepie.
    ====================================================================== */
 
-const KLUCZ = 'spizarnia.v1';
+const KLUCZ_CACHE   = 'spizarnia.cache';
+const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
+const KLUCZ_STARY   = 'spizarnia.v1';      // wersja sprzed wspólnej bazy
+const KLUCZ_MAIL    = 'spizarnia.mail';
 
 const KATEGORIE = {
   lodowka:    'Lodówka',
@@ -18,53 +24,23 @@ const KATEGORIE = {
 };
 const KOLEJNOSC = ['lodowka','warzywa','zamrazarka','szafka','chemia','inne'];
 
-const ZASADY_STARTOWE =
-`Dieta lekkostrawna (ogólne zasady — DO POTWIERDZENIA U LEKARZA):
+/* ---------------- stan ---------------- */
 
-• Mało tłuszczu. Bez smażenia — gotowanie w wodzie, na parze, duszenie bez obsmażania, pieczenie w folii.
-• 5 małych posiłków dziennie, o stałych porach. Nigdy do przejedzenia.
-• Pić dużo wody, małymi łykami, między posiłkami.
-• Jeść powoli i dokładnie gryźć.
-
-Zwykle dobrze tolerowane:
-chude mięso drobiowe bez skóry, chude ryby, ryż, kasza manna i jęczmienna drobna,
-makaron, ziemniaki, marchew, dynia, cukinia, pietruszka, jabłka pieczone,
-banany, chudy twaróg, jogurt naturalny, czerstwe pieczywo pszenne, sucharki.
-
-Zwykle źle tolerowane:
-potrawy smażone, tłuste mięsa, boczek, smalec, śmietana, majonez, sery żółte i pleśniowe,
-rośliny strączkowe (fasola, groch, soczewica), kapusta, brokuł, kalafior,
-cebula, czosnek, por, ogórki, papryka, grzyby, ostre przyprawy, mocna kawa,
-napoje gazowane, alkohol, świeże pieczywo i wypieki drożdżowe, czekolada, orzechy.
-
-TU WPISZCIE TO, CO POWIEDZIAŁ WASZ LEKARZ:
-`;
-
-/* ---------------- dane ---------------- */
-
-function wczytaj(){
-  try{
-    const d = JSON.parse(localStorage.getItem(KLUCZ));
-    if (d && Array.isArray(d.produkty)) return d;
-  }catch(e){ /* nic — pierwsze uruchomienie albo popsute dane */ }
-  return { produkty: [], dopiski: [], zasady: ZASADY_STARTOWE };
-}
-
-function zapisz(){
-  try{ localStorage.setItem(KLUCZ, JSON.stringify(dane)); }
-  catch(e){ alert('Nie udało się zapisać — pamięć przeglądarki jest pełna albo zablokowana.'); }
-}
-
-let dane = wczytaj();
-if (!dane.dopiski) dane.dopiski = [];
-if (!dane.zasady)  dane.zasady  = ZASADY_STARTOWE;
-
-const nowyId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-
-/* ---------------- narzędzia ---------------- */
+let db        = null;      // klient Supabase
+let dane      = { produkty: [], dopiski: [], zasady: '' };
+let kolejka   = [];        // zmiany czekające na wysłanie
+let polaczony = false;
+let ladowanie = false;
 
 const $  = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+
+const nowyId = () =>
+  (crypto.randomUUID ? crypto.randomUUID()
+   : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+       const r = Math.random() * 16 | 0;
+       return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+     }));
 
 function bezpieczny(t){
   return String(t).replace(/[&<>"']/g, z => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[z]));
@@ -73,8 +49,206 @@ function ladnaIlosc(n){
   const l = Math.round(Number(n) * 100) / 100;
   return Number.isInteger(l) ? String(l) : String(l).replace('.', ',');
 }
-function konczySie(p){
-  return Number(p.ilosc) <= Number(p.minimum || 0);
+function konczySie(p){ return Number(p.ilosc) <= Number(p.minimum || 0); }
+
+/* ---------------- pamięć telefonu (kopia na czas bez zasięgu) ---------------- */
+
+function zapiszCache(){
+  try{
+    localStorage.setItem(KLUCZ_CACHE, JSON.stringify(dane));
+    localStorage.setItem(KLUCZ_KOLEJKA, JSON.stringify(kolejka));
+  }catch(e){ /* pamięć pełna — trudno, baza i tak jest źródłem prawdy */ }
+}
+function wczytajCache(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KLUCZ_CACHE));
+    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', ...d };
+  }catch(e){}
+  try{
+    const k = JSON.parse(localStorage.getItem(KLUCZ_KOLEJKA));
+    if (Array.isArray(k)) kolejka = k;
+  }catch(e){}
+}
+
+/* ---------------- pasek stanu ---------------- */
+
+function stan(tekst, zly){
+  const el = $('#stan');
+  el.textContent = tekst || '';
+  el.classList.toggle('widac', !!tekst);
+  el.classList.toggle('blad', !!zly);
+}
+
+function odswiezStan(){
+  if (!navigator.onLine)   return stan('Brak internetu — zmiany zapiszą się, gdy wróci zasięg.');
+  if (kolejka.length)      return stan('Wysyłam ' + kolejka.length + ' zmian…');
+  if (!polaczony)          return stan('Brak połączenia z bazą — pracujesz na kopii z telefonu.', true);
+  stan('');
+}
+
+/* ---------------- kolejka zmian ---------------- */
+
+function dopiszDoKolejki(akcja, tabela, wiersz){
+  // nowsza zmiana tego samego wiersza zastępuje starszą
+  kolejka = kolejka.filter(o => !(o.tabela === tabela && o.wiersz.id === wiersz.id && o.akcja === akcja));
+  kolejka.push({ akcja, tabela, wiersz });
+  zapiszCache();
+  wyslijKolejke();
+}
+
+let wysylanie = false;
+async function wyslijKolejke(){
+  if (wysylanie || !db || !kolejka.length) return;
+  if (!(await zalogowany())) return;
+  wysylanie = true;
+  odswiezStan();
+
+  while (kolejka.length){
+    const o = kolejka[0];
+    try{
+      const odp = o.akcja === 'skasuj'
+        ? await db.from(o.tabela).delete().eq('id', o.wiersz.id)
+        : await db.from(o.tabela).upsert(o.wiersz);
+      if (odp.error) throw odp.error;
+      kolejka.shift();
+      polaczony = true;
+    }catch(e){
+      polaczony = false;
+      break;                       // spróbujemy znowu przy następnej okazji
+    }
+  }
+
+  wysylanie = false;
+  zapiszCache();
+  odswiezStan();
+}
+
+window.addEventListener('online',  () => { odswiezStan(); wyslijKolejke(); });
+window.addEventListener('offline', odswiezStan);
+setInterval(() => { if (kolejka.length) wyslijKolejke(); }, 20000);
+
+/* ---------------- logowanie ---------------- */
+
+async function zalogowany(){
+  if (!db) return false;
+  const { data } = await db.auth.getSession();
+  return !!(data && data.session);
+}
+
+function pokazBrame(komunikat){
+  $('#brama').classList.add('widac');
+  $('#l-mail').value = localStorage.getItem(KLUCZ_MAIL) || '';
+  if (komunikat){ $('#l-blad').textContent = komunikat; $('#l-blad').classList.add('widac'); }
+  setTimeout(() => ($('#l-mail').value ? $('#l-haslo') : $('#l-mail')).focus(), 60);
+}
+function schowajBrame(){
+  $('#brama').classList.remove('widac');
+  $('#l-blad').classList.remove('widac');
+  $('#l-haslo').value = '';
+}
+
+async function wejdz(){
+  const mail  = $('#l-mail').value.trim();
+  const haslo = $('#l-haslo').value;
+  if (!mail || !haslo) return;
+
+  $('#l-wejdz').disabled = true;
+  $('#l-wejdz').textContent = 'Loguję…';
+  const { error } = await db.auth.signInWithPassword({ email: mail, password: haslo });
+  $('#l-wejdz').disabled = false;
+  $('#l-wejdz').textContent = 'Wejdź';
+
+  if (error){
+    $('#l-blad').textContent = /Invalid login/i.test(error.message)
+      ? 'Nie pasuje konto albo hasło.'
+      : 'Nie udało się zalogować: ' + error.message;
+    $('#l-blad').classList.add('widac');
+    return;
+  }
+  localStorage.setItem(KLUCZ_MAIL, mail);
+  schowajBrame();
+  await pobierzWszystko();
+  nasluchuj();
+}
+
+$('#l-wejdz').onclick = wejdz;
+$('#l-haslo').onkeydown = (e) => { if (e.key === 'Enter') wejdz(); };
+$('#l-mail').onkeydown  = (e) => { if (e.key === 'Enter') $('#l-haslo').focus(); };
+
+$('#btn-wyloguj').onclick = async () => {
+  if (kolejka.length && !confirm('Zostało ' + kolejka.length + ' niewysłanych zmian. Wylogować mimo to?')) return;
+  await db.auth.signOut();
+  localStorage.removeItem(KLUCZ_CACHE);
+  localStorage.removeItem(KLUCZ_KOLEJKA);
+  location.reload();
+};
+
+/* ---------------- pobieranie z bazy ---------------- */
+
+async function pobierzWszystko(){
+  if (!db || ladowanie) return;
+  if (kolejka.length){ wyslijKolejke(); return; }   // najpierw wyślij swoje
+  ladowanie = true;
+  try{
+    const [p, d, u] = await Promise.all([
+      db.from('produkty').select('*'),
+      db.from('dopiski').select('*'),
+      db.from('ustawienia').select('*').eq('klucz', 'zasady').maybeSingle()
+    ]);
+    if (p.error) throw p.error;
+    if (d.error) throw d.error;
+
+    dane.produkty = p.data || [];
+    dane.dopiski  = d.data || [];
+    dane.zasady   = (u && u.data && u.data.wartosc) || dane.zasady || '';
+    polaczony = true;
+    zapiszCache();
+    $('#zasady').value = dane.zasady;
+    rysujSpizarnie(); rysujZakupy();
+    await mozeWgracStare();
+  }catch(e){
+    polaczony = false;
+  }
+  ladowanie = false;
+  odswiezStan();
+}
+
+/* przeniesienie tego, co ktoś zdążył wpisać w wersji sprzed wspólnej bazy */
+async function mozeWgracStare(){
+  if (dane.produkty.length) return;
+  let stare = null;
+  try{ stare = JSON.parse(localStorage.getItem(KLUCZ_STARY)); }catch(e){ return; }
+  if (!stare || !Array.isArray(stare.produkty) || !stare.produkty.length) return;
+
+  if (!confirm('W tym telefonie została lista z ' + stare.produkty.length +
+               ' produktami sprzed wspólnej bazy.\nPrzenieść ją do wspólnej listy domu?')) {
+    localStorage.removeItem(KLUCZ_STARY);
+    return;
+  }
+  for (const s of stare.produkty){
+    const wiersz = {
+      id: nowyId(), nazwa: s.nazwa, kategoria: s.kategoria || 'szafka',
+      jednostka: s.jednostka || 'szt.', ilosc: Number(s.ilosc) || 0,
+      minimum: Number(s.minimum) || 0, dieta: s.dieta || null, kupione: false
+    };
+    dane.produkty.push(wiersz);
+    dopiszDoKolejki('zapisz', 'produkty', wiersz);
+  }
+  localStorage.removeItem(KLUCZ_STARY);
+  rysujSpizarnie();
+}
+
+/* ---------------- zmiany na żywo ---------------- */
+
+let kanal = null;
+function nasluchuj(){
+  if (!db || kanal) return;
+  kanal = db.channel('dom')
+    .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+      clearTimeout(nasluchuj.czas);
+      nasluchuj.czas = setTimeout(pobierzWszystko, 400);   // zbierz serię zmian w jedno
+    })
+    .subscribe();
 }
 
 /* ---------------- zakładki ---------------- */
@@ -83,7 +257,7 @@ function pokaz(nazwa){
   $$('.widok').forEach(w => w.classList.toggle('akt', w.id === 'w-' + nazwa));
   $$('.pasek button').forEach(b => b.classList.toggle('akt', b.dataset.widok === nazwa));
   window.scrollTo(0, 0);
-  if (nazwa === 'zakupy') rysujZakupy();
+  if (nazwa === 'zakupy')    rysujZakupy();
   if (nazwa === 'spizarnia') rysujSpizarnie();
 }
 $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
@@ -96,14 +270,11 @@ function rysujSpizarnie(){
   const cel = $('#spizarnia-lista');
 
   if (!dane.produkty.length){
-    cel.innerHTML = '<div class="pusto">Pusto. Zacznij od <b>szybkiego wpisywania</b> — wklej albo wpisz, co macie w domu, po jednym w linii.</div>';
+    cel.innerHTML = '<div class="pusto">Pusto. Zacznij od <b>szybkiego wpisywania</b> — wpisz, co macie w domu, po jednym w linii.</div>';
     odswiezLicznik();
     return;
   }
-  if (!wybrane.length){
-    cel.innerHTML = '<div class="pusto">Nic takiego tu nie ma.</div>';
-    return;
-  }
+  if (!wybrane.length){ cel.innerHTML = '<div class="pusto">Nic takiego tu nie ma.</div>'; return; }
 
   let html = '';
   for (const kat of KOLEJNOSC){
@@ -114,16 +285,15 @@ function rysujSpizarnie(){
     html += '<div class="sekcja"><h2>' + KATEGORIE[kat] + '</h2><div class="lista">';
     for (const p of grupa){
       const brak = konczySie(p);
-      const znaczniki =
+      const zn =
         (p.dieta ? '<span class="zn ' + p.dieta + '">' + p.dieta.toUpperCase() + '</span>' : '') +
         (brak ? '<span class="zn konczy">KUPIĆ</span>' : '');
       html +=
         '<div class="poz' + (brak ? ' brak' : '') + '">' +
           '<div class="opis" data-edytuj="' + p.id + '">' +
-            '<div class="nazwa">' + bezpieczny(p.nazwa) + znaczniki + '</div>' +
+            '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
             '<div class="pod">zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-              (p.minimum > 0 ? ' · kupić przy ' + ladnaIlosc(p.minimum) : '') +
-            '</div>' +
+              (p.minimum > 0 ? ' · kupić przy ' + ladnaIlosc(p.minimum) : '') + '</div>' +
           '</div>' +
           '<div class="ilosc">' +
             '<button data-mniej="' + p.id + '" aria-label="mniej">−</button>' +
@@ -144,7 +314,8 @@ function odswiezLicznik(){
     ? dane.produkty.length + ' produktów' + (brakuje ? ' · ' + brakuje + ' do kupienia' : '')
     : '';
   const przycisk = $('.pasek button[data-widok="zakupy"]');
-  przycisk.querySelector('.kropka')?.remove();
+  const stara = przycisk.querySelector('.kropka');
+  if (stara) stara.remove();
   if (brakuje){
     const k = document.createElement('span');
     k.className = 'kropka';
@@ -168,8 +339,8 @@ function zmien(id, o){
   const p = dane.produkty.find(x => x.id === id);
   if (!p) return;
   p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + o) * 100) / 100);
-  zapisz();
   rysujSpizarnie();
+  dopiszDoKolejki('zapisz', 'produkty', p);
 }
 
 /* ---------------- okno produktu ---------------- */
@@ -205,16 +376,20 @@ $('#p-zapisz').onclick = () => {
     minimum: Math.max(0, Number($('#p-min').value)   || 0),
     dieta:   $('#p-dieta').value || null
   };
-  if (edytowany) Object.assign(edytowany, pola);
-  else dane.produkty.push({ id: nowyId(), ...pola });
-  zapisz(); zamknijProdukt(); rysujSpizarnie();
+  let wiersz;
+  if (edytowany){ Object.assign(edytowany, pola); wiersz = edytowany; }
+  else { wiersz = { id: nowyId(), kupione: false, ...pola }; dane.produkty.push(wiersz); }
+  zamknijProdukt(); rysujSpizarnie();
+  dopiszDoKolejki('zapisz', 'produkty', wiersz);
 };
 
 $('#p-usun').onclick = () => {
   if (!edytowany) return;
   if (!confirm('Usunąć „' + edytowany.nazwa + '” ze spiżarni?')) return;
-  dane.produkty = dane.produkty.filter(p => p.id !== edytowany.id);
-  zapisz(); zamknijProdukt(); rysujSpizarnie();
+  const poszedl = edytowany;
+  dane.produkty = dane.produkty.filter(p => p.id !== poszedl.id);
+  zamknijProdukt(); rysujSpizarnie();
+  dopiszDoKolejki('skasuj', 'produkty', poszedl);
 };
 
 /* ---------------- szybkie wpisywanie ---------------- */
@@ -230,12 +405,10 @@ $('#szybko-zapisz').onclick = () => {
     const slowa = linia.split(/\s+/);
     let kategoria = 'szafka', ilosc = 1;
 
-    // ostatnie słowo może być kategorią
     const ostatnie = slowa[slowa.length - 1].toLowerCase()
-      .replace('ó','o').replace('ż','z').replace('ź','z').replace('ł','l');
+      .replace(/ó/g,'o').replace(/ż|ź/g,'z').replace(/ł/g,'l').replace(/ą/g,'a').replace(/ę/g,'e');
     if (KATEGORIE[ostatnie]){ kategoria = ostatnie; slowa.pop(); }
 
-    // teraz ostatnie słowo może być liczbą
     const liczba = Number(String(slowa[slowa.length - 1]).replace(',', '.'));
     if (slowa.length > 1 && !Number.isNaN(liczba)){ ilosc = Math.max(0, liczba); slowa.pop(); }
 
@@ -243,19 +416,20 @@ $('#szybko-zapisz').onclick = () => {
     if (!nazwa) continue;
 
     const juz = dane.produkty.find(p => p.nazwa.toLowerCase() === nazwa.toLowerCase());
-    if (juz){ juz.ilosc = ilosc; juz.kategoria = kategoria; }
-    else dane.produkty.push({
-      id: nowyId(), nazwa, kategoria, jednostka: 'szt.',
-      ilosc, minimum: 1, dieta: null
-    });
+    let wiersz;
+    if (juz){ juz.ilosc = ilosc; juz.kategoria = kategoria; wiersz = juz; }
+    else {
+      wiersz = { id: nowyId(), nazwa, kategoria, jednostka: 'szt.', ilosc, minimum: 1, dieta: null, kupione: false };
+      dane.produkty.push(wiersz);
+    }
+    dopiszDoKolejki('zapisz', 'produkty', wiersz);
     dodane++;
   }
 
-  zapisz();
   $('#szybko-tekst').value = '';
   $('#okno-szybko').classList.remove('akt');
   rysujSpizarnie();
-  if (dodane) alert('Dodane: ' + dodane + '. Przejrzyj i poustawiaj „kupić gdy spadnie do”, to lista zakupów zrobi się sama.');
+  if (dodane) alert('Dodane: ' + dodane + '. Poustawiaj jeszcze „kupić gdy spadnie do”, to lista zakupów zrobi się sama.');
 };
 
 /* ---------------- zakupy ---------------- */
@@ -281,17 +455,15 @@ function rysujZakupy(){
   if (braki.length){
     html += '<div class="sekcja"><h2>Kończy się w domu</h2><div class="lista">';
     for (const p of braki){
-      const uwaga = p.dieta === 'unikac'
-        ? '<span class="zn unikac">UNIKAĆ</span>'
-        : (p.dieta === 'ostroznie' ? '<span class="zn ostroznie">OSTROŻNIE</span>' : '');
+      const uwaga = p.dieta === 'unikac'    ? '<span class="zn unikac">UNIKAĆ</span>'
+                  : p.dieta === 'ostroznie' ? '<span class="zn ostroznie">OSTROŻNIE</span>' : '';
       html +=
         '<div class="zak' + (p.kupione ? ' kupione' : '') + '" data-ptak="' + p.id + '">' +
           '<div class="ptak">✓</div>' +
           '<div class="tytul">' + bezpieczny(p.nazwa) + ' ' + uwaga +
-            '<div class="pod" style="font-size:13px;color:var(--szary);font-weight:400">' +
+            '<div style="font-size:13px;color:var(--szary);font-weight:400">' +
               KATEGORIE[p.kategoria] + ' · zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-            '</div>' +
-          '</div>' +
+            '</div></div>' +
         '</div>';
     }
     html += '</div></div>';
@@ -302,8 +474,7 @@ function rysujZakupy(){
     for (const d of dane.dopiski){
       html +=
         '<div class="zak' + (d.kupione ? ' kupione' : '') + '" data-dopisek="' + d.id + '">' +
-          '<div class="ptak">✓</div>' +
-          '<div class="tytul">' + bezpieczny(d.nazwa) + '</div>' +
+          '<div class="ptak">✓</div><div class="tytul">' + bezpieczny(d.nazwa) + '</div>' +
         '</div>';
     }
     html += '</div></div>';
@@ -318,20 +489,27 @@ $('#zakupy-lista').onclick = (e) => {
   const b = e.target.closest('[data-dopisek]');
   if (a){
     const p = dane.produkty.find(x => x.id === a.dataset.ptak);
-    if (p) p.kupione = !p.kupione;
+    if (!p) return;
+    p.kupione = !p.kupione;
+    rysujZakupy();
+    dopiszDoKolejki('zapisz', 'produkty', p);
   } else if (b){
     const d = dane.dopiski.find(x => x.id === b.dataset.dopisek);
-    if (d) d.kupione = !d.kupione;
-  } else return;
-  zapisz(); rysujZakupy();
+    if (!d) return;
+    d.kupione = !d.kupione;
+    rysujZakupy();
+    dopiszDoKolejki('zapisz', 'dopiski', d);
+  }
 };
 
 function dopisz(){
   const nazwa = $('#dopisek').value.trim();
   if (!nazwa) return;
-  dane.dopiski.push({ id: nowyId(), nazwa, kupione: false });
+  const wiersz = { id: nowyId(), nazwa, kupione: false };
+  dane.dopiski.push(wiersz);
   $('#dopisek').value = '';
-  zapisz(); rysujZakupy();
+  rysujZakupy();
+  dopiszDoKolejki('zapisz', 'dopiski', wiersz);
 }
 $('#btn-dopisz').onclick = dopisz;
 $('#dopisek').onkeydown = (e) => { if (e.key === 'Enter') dopisz(); };
@@ -343,13 +521,16 @@ $('#btn-kupione').onclick = () => {
     return alert('Najpierw odhacz to, co kupiliście.');
 
   for (const p of kupioneProdukty){
-    const ile = prompt('„' + p.nazwa + '” — ile sztuk przybyło?\n(zostanie dodane do stanu)', '1');
+    const ile = prompt('„' + p.nazwa + '” — ile przybyło?\n(zostanie dodane do stanu)', '1');
     if (ile === null) continue;
     p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + (Number(String(ile).replace(',','.')) || 0)) * 100) / 100);
     p.kupione = false;
+    dopiszDoKolejki('zapisz', 'produkty', p);
   }
+  for (const d of kupioneDopiski) dopiszDoKolejki('skasuj', 'dopiski', d);
   dane.dopiski = dane.dopiski.filter(d => !d.kupione);
-  zapisz(); rysujZakupy(); rysujSpizarnie();
+
+  rysujZakupy(); rysujSpizarnie();
 };
 
 $('#btn-wyslij').onclick = async () => {
@@ -357,7 +538,7 @@ $('#btn-wyslij').onclick = async () => {
   if (!lista.length) return alert('Lista jest pusta.');
   const tekst = 'Lista zakupów:\n' + lista.map(n => '• ' + n).join('\n');
   if (navigator.share){
-    try{ await navigator.share({ text: tekst }); return; }catch(e){ /* zamknięte przez użytkownika */ }
+    try{ await navigator.share({ text: tekst }); return; }catch(e){}
   }
   await doSchowka(tekst, 'Lista skopiowana — wklej w SMS-ie albo na WhatsAppie.');
 };
@@ -383,7 +564,7 @@ function zbudujPytanie(naTydzien){
       ? 'Ułóż nam plan posiłków na tydzień (śniadanie, obiad, kolacja + 2 przekąski dziennie).\n'
       : 'Podpowiedz, co dziś ugotować z tego, co mamy w domu.\n') +
     '\nJemy dietę lekkostrawną, łagodną dla woreczka żółciowego. Oto nasze zasady:\n\n' +
-    dane.zasady.trim() +
+    (dane.zasady || '(zasady jeszcze nie wpisane)').trim() +
     '\n\n--- CO MAMY W DOMU ---\n' + spisDomu() +
     (unikac.length ? '\n\nTego mamy, ale mamy unikać: ' + unikac.join(', ') : '') +
     (naTydzien
@@ -396,9 +577,7 @@ async function doSchowka(tekst, komunikat){
     await navigator.clipboard.writeText(tekst);
     if (komunikat) alert(komunikat);
     return true;
-  }catch(e){
-    return false;
-  }
+  }catch(e){ return false; }
 }
 
 function pokazPytanie(naTydzien){
@@ -411,18 +590,21 @@ $('#pytanie-zamknij').onclick     = () => $('#okno-pytanie').classList.remove('a
 
 $('#pytanie-kopiuj').onclick = async () => {
   const pole = $('#pytanie-tekst');
-  const ok = await doSchowka(pole.value, null);
-  if (!ok){ pole.select(); alert('Zaznaczyłem tekst — skopiuj go ręcznie (przytrzymaj → Kopiuj).'); return; }
+  if (!(await doSchowka(pole.value, null))){
+    pole.select();
+    alert('Zaznaczyłem tekst — skopiuj go ręcznie (przytrzymaj → Kopiuj).');
+    return;
+  }
   window.open('https://claude.ai/new', '_blank', 'noopener');
 };
 
 /* ---------------- dieta ---------------- */
 
-$('#zasady').value = dane.zasady;
 $('#btn-zasady').onclick = () => {
   dane.zasady = $('#zasady').value;
-  zapisz();
-  alert('Zasady zapisane. Będą dołączane do każdego pytania o posiłek.');
+  zapiszCache();
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'zasady', wartosc: dane.zasady });
+  alert('Zasady zapisane dla całego domu. Będą dołączane do każdego pytania o posiłek.');
 };
 
 /* ---------------- kopia zapasowa ---------------- */
@@ -443,17 +625,20 @@ $('#plik').onchange = (e) => {
   const czytnik = new FileReader();
   czytnik.onload = () => {
     try{
-      const wczytane = JSON.parse(czytnik.result);
-      if (!Array.isArray(wczytane.produkty)) throw new Error('zły plik');
-      if (!confirm('Zastąpić obecne dane tymi z pliku?')) return;
-      dane = { dopiski: [], zasady: ZASADY_STARTOWE, ...wczytane };
-      zapisz();
-      $('#zasady').value = dane.zasady;
-      rysujSpizarnie(); rysujZakupy();
-      alert('Wczytane: ' + dane.produkty.length + ' produktów.');
-    }catch(err){
-      alert('To nie wygląda na kopię ze Spiżarni.');
-    }
+      const w = JSON.parse(czytnik.result);
+      if (!Array.isArray(w.produkty)) throw new Error('zły plik');
+      if (!confirm('Dopisać ' + w.produkty.length + ' produktów z pliku do wspólnej listy?')) return;
+      for (const s of w.produkty){
+        const wiersz = {
+          id: nowyId(), nazwa: s.nazwa, kategoria: s.kategoria || 'szafka',
+          jednostka: s.jednostka || 'szt.', ilosc: Number(s.ilosc) || 0,
+          minimum: Number(s.minimum) || 0, dieta: s.dieta || null, kupione: false
+        };
+        dane.produkty.push(wiersz);
+        dopiszDoKolejki('zapisz', 'produkty', wiersz);
+      }
+      rysujSpizarnie();
+    }catch(err){ alert('To nie wygląda na kopię ze Spiżarni.'); }
   };
   czytnik.readAsText(f);
   e.target.value = '';
@@ -466,4 +651,21 @@ $$('.okno').forEach(o => o.onclick = (e) => { if (e.target === o) o.classList.re
 /* ---------------- start ---------------- */
 
 history.scrollRestoration = 'manual';
+wczytajCache();
+$('#zasady').value = dane.zasady;
 rysujSpizarnie();
+
+(async function start(){
+  const k = window.SPIZARNIA_CONFIG || {};
+  if (!k.supabaseUrl || !k.supabaseKey){
+    stan('Wspólna baza nie jest jeszcze podłączona — patrz supabase/INSTRUKCJA.md', true);
+    return;
+  }
+  db = window.supabase.createClient(k.supabaseUrl, k.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+
+  if (!(await zalogowany())){ pokazBrame(); return; }
+  await pobierzWszystko();
+  nasluchuj();
+})();

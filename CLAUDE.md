@@ -19,9 +19,12 @@ To znaczy: duże przyciski, żadnych ukrytych gestów, nic, co wymaga myślenia.
 ## Struktura
 
 ```
-index.html   <- układ czterech zakładek i cały wygląd (style w <style>)
-app.js       <- logika; dane przechodzą WYŁĄCZNIE przez wczytaj() i zapisz()
-robots.txt   <- strona ma nie trafić do Google
+index.html             <- układ czterech zakładek, ekran logowania, cały wygląd
+app.js                 <- logika, kolejka zmian, nasłuch zmian na żywo
+config.js              <- adres i jawny klucz bazy (klucz secret NIGDY tutaj)
+supabase/setup.sql     <- tabele, reguły dostępu, realtime
+supabase/INSTRUKCJA.md <- co właściciel musi wyklikać raz, ręcznie
+robots.txt             <- strona ma nie trafić do Google
 ```
 
 Zakładki: **Spiżarnia** (stan domu), **Zakupy** (co kupić), **Kuchnia** (gotowe pytanie
@@ -33,15 +36,22 @@ Każdy produkt ma `ilosc` i `minimum`. Gdy `ilosc <= minimum`, produkt **sam** p
 na liście zakupów. Nic nie trzeba dopisywać ręcznie — to jest sedno aplikacji.
 Dopiski ręczne (`dane.dopiski`) są tylko dodatkiem.
 
-## Stan danych — ważne
+## Stan danych
 
-Dane siedzą teraz w `localStorage` **jednego telefonu**. To znaczy, że autor i żona
-mają **osobne listy** — wspólnej jeszcze NIE MA, mimo że to jest główny cel projektu.
+Dane leżą w **Supabase** — wspólnej bazie dla obu telefonów. To jest sedno projektu:
+mąż zmienia coś w domu, żonie w sklepie lista odświeża się sama (realtime).
 
-Następny krok: wspólna baza po stronie internetu (wzorem projektu bębnów — Supabase).
-Cała wymiana danych przechodzi przez `wczytaj()` i `zapisz()` w `app.js`, więc podmiana
-to jedno miejsce w kodzie. Kopia zapasowa (eksport/import JSON) pozwoli przenieść to,
-co już wpisali.
+Tabele: `produkty`, `dopiski`, `ustawienia` (tam zasady diety). Schemat i reguły
+dostępu: `supabase/setup.sql`. Konto zakłada właściciel w panelu Supabase,
+rejestracja z ulicy jest wyłączona.
+
+**Bez zasięgu aplikacja dalej działa.** Zmiany idą najpierw na ekran, potem do kolejki
+w `localStorage`, a stamtąd do bazy, gdy wróci internet. Funkcja `dopiszDoKolejki()`
+i `wyslijKolejke()` w `app.js`. To nie jest ozdobnik — odhaczanie listy dzieje się
+w sklepie, gdzie zasięgu często nie ma.
+
+Reguła przy zmianach: **najpierw zmień `dane` i przerysuj ekran, potem dopisz do kolejki.**
+Nigdy odwrotnie — użytkownik nie może czekać na sieć.
 
 ## Dieta — zasada, od której nie odstępujemy
 

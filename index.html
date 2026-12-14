@@ -142,6 +142,31 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:999px;
   display:grid;place-items:center;padding:0 4px;
 }
+
+/* --- pasek połączenia --- */
+.stan{
+  display:none;background:var(--zolty-tlo);color:var(--zolty);
+  font-size:13px;font-weight:600;text-align:center;padding:7px 12px;
+  border-bottom:1px solid #e8d9ae;position:sticky;top:0;z-index:35;
+}
+.stan.widac{display:block}
+.stan.blad{background:var(--czerwien-tlo);color:var(--czerwien);border-bottom-color:#eccfc9}
+
+/* --- ekran logowania --- */
+.brama{
+  position:fixed;inset:0;z-index:80;background:var(--tlo);
+  display:none;align-items:center;justify-content:center;padding:22px;
+}
+.brama.widac{display:flex}
+.brama .srodek{width:100%;max-width:380px}
+.brama .znak{font-size:50px;text-align:center;margin-bottom:6px}
+.brama h2{font-size:22px;text-align:center;margin-bottom:4px}
+.brama .pod{text-align:center;color:var(--szary);font-size:14px;margin-bottom:20px}
+.brama .blad{
+  background:var(--czerwien-tlo);color:var(--czerwien);border-radius:11px;
+  padding:11px 13px;font-size:14px;margin:12px 0;display:none;
+}
+.brama .blad.widac{display:block}
 </style>
 </head>
 <body>
@@ -150,6 +175,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   <h1>Spiżarnia</h1>
   <span class="licznik" id="licznik"></span>
 </div>
+
+<div class="stan" id="stan"></div>
 
 <main>
 
@@ -219,10 +246,11 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
       <div style="height:8px"></div>
       <button class="btn pelny" id="btn-import">Wczytaj dane z pliku</button>
       <input type="file" id="plik" accept="application/json" hidden>
+      <div style="height:8px"></div>
+      <button class="btn pelny" id="btn-wyloguj">Wyloguj się z tego telefonu</button>
       <div class="notka">
-        Dane siedzą teraz <b>tylko w tym telefonie</b>. Żona ma u siebie osobną listę.
-        Wspólną listę dla obojga dołożymy w następnym kroku — wtedy ta kopia pozwoli przenieść to,
-        co już wpisaliście.
+        Lista jest <b>wspólna dla całego domu</b> — to, co zmienisz, pojawia się u drugiej osoby od razu.
+        Kopia do pliku przydaje się na wszelki wypadek, np. zanim ktoś skasuje pół spiżarni.
       </div>
     </div>
   </section>
@@ -311,6 +339,24 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   </div>
 </div>
 
-<script src="app.js?v=1"></script>
+
+<!-- ekran logowania -->
+<div class="brama" id="brama">
+  <div class="srodek">
+    <div class="znak">🧺</div>
+    <h2>Spiżarnia</h2>
+    <div class="pod">Wspólna lista domu</div>
+    <div class="pole"><label for="l-mail">Konto</label>
+      <input id="l-mail" type="email" autocomplete="username" inputmode="email" placeholder="dom@spizarnia.dom"></div>
+    <div class="pole"><label for="l-haslo">Hasło</label>
+      <input id="l-haslo" type="password" autocomplete="current-password"></div>
+    <div class="blad" id="l-blad"></div>
+    <button class="btn glowny pelny" id="l-wejdz">Wejdź</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
