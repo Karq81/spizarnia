@@ -536,6 +536,7 @@ function otworzProdukt(id){
   $('#p-kod').value       = edytowany ? (edytowany.kod || '') : '';
   $('#p-trwalosc').value  = edytowany ? (edytowany.trwalosc ?? '') : '';
   $('#p-wstawiono').value = edytowany ? String(edytowany.wstawiono || dzisiaj()).slice(0,10) : dzisiaj();
+  odswiezPolaMiejsca();
   $('#p-usun').style.display = edytowany ? '' : 'none';
   $('#okno-produkt').classList.add('akt');
   if (!edytowany) setTimeout(() => $('#p-nazwa').focus(), 50);
@@ -1952,6 +1953,31 @@ function dataWaznosci(p){
   start.setDate(start.getDate() + Number(p.trwalosc));
   return start.toLocaleDateString('pl-PL', { day:'2-digit', month:'2-digit', year:'numeric' });
 }
+
+/* Pola zalezne od miejsca.
+
+   Data to "trafilo do zamrazarki", nie "do lodowki" - a trwalosc przy
+   przeniesieniu do zamrazarki trzeba przeliczyc, bo z dwoch dni robi sie
+   sto dwadziescia. Wpisanej recznie nie ruszamy. */
+let podpowiedzianaTrwalosc = null;
+
+function odswiezPolaMiejsca(){
+  const kat = $('#p-kat').value;
+  const etykieta = { zamrazarka:'Trafiło do zamrażarki', lodowka:'Trafiło do lodówki',
+                     drzwi:'Trafiło do lodówki' }[kat] || 'Trafiło do domu';
+  const l = document.querySelector('label[for="p-wstawiono"]');
+  if (l) l.textContent = etykieta;
+
+  const pole = $('#p-trwalosc');
+  const nowa = zgadnijTrwalosc($('#p-nazwa').value || '', kat);
+  if (!pole.value || Number(pole.value) === podpowiedzianaTrwalosc){
+    pole.value = nowa;
+    podpowiedzianaTrwalosc = nowa;
+  }
+  pole.placeholder = String(nowa);
+}
+
+$('#p-kat').onchange = odswiezPolaMiejsca;
 
 function opisWyprawy(w){
   const d = new Date(w.kiedy);
