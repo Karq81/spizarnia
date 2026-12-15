@@ -418,6 +418,51 @@ async function mozeWgracStare(){
   rysujSpizarnie();
 }
 
+/* ---------------- ikona na pulpicie ---------------- */
+
+/* Chrome na Androidzie sam zglasza, ze strone da sie zainstalowac.
+   Przechwytujemy to zgloszenie i pokazujemy wlasny przycisk, zeby nie
+   trzeba bylo szukac "Dodaj do ekranu glownego" w menu przegladarki. */
+let zaproszenie = null;
+const KLUCZ_INSTAL = 'spizarnia.bez-instalacji';
+
+const juzZainstalowane = () =>
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
+
+function mozePokazacInstalacje(){
+  if (!zaproszenie || juzZainstalowane()) return;
+  if (localStorage.getItem(KLUCZ_INSTAL)) return;
+  $('#instaluj').classList.add('widac');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  zaproszenie = e;
+  mozePokazacInstalacje();
+});
+
+window.addEventListener('appinstalled', () => {
+  $('#instaluj').classList.remove('widac');
+  zaproszenie = null;
+});
+
+$('#btn-instaluj').onclick = async () => {
+  if (!zaproszenie) return;
+  $('#instaluj').classList.remove('widac');
+  zaproszenie.prompt();
+  const { outcome } = await zaproszenie.userChoice;
+  zaproszenie = null;
+  /* Odmowa nie jest "nigdy wiecej" - pasek wroci przy nastepnym wejsciu,
+     chyba ze ktos go sam schowa krzyzykiem. */
+  if (outcome !== 'accepted') zaproszenie = null;
+};
+
+$('#btn-instaluj-nie').onclick = () => {
+  localStorage.setItem(KLUCZ_INSTAL, '1');
+  $('#instaluj').classList.remove('widac');
+};
+
 /* ---------------- zmiany na żywo ---------------- */
 
 let kanal = null;
@@ -1155,6 +1200,7 @@ rysujSpizarnie();
      przed zalogowaniem. */
   if (!osoby().includes(ktoJa())) pokazKtoJa();
   else { osobaAkt = ktoJa(); rysujWszystko(); }
+  mozePokazacInstalacje();
   nasluchuj();
 })();
 

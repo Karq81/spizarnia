@@ -352,6 +352,19 @@ ol.kroki li{margin-bottom:7px}
 .stan.blad{background:var(--czerwien-tlo);color:var(--czerwien);border-bottom-color:#eccfc9}
 
 /* --- ekran logowania --- */
+#instaluj{display:none;position:fixed;left:10px;right:10px;z-index:55;
+  bottom:calc(78px + env(safe-area-inset-bottom));
+  background:var(--zielen);color:#f7f3ea;border-radius:14px;padding:11px 12px;
+  align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+#instaluj.widac{display:flex}
+#instaluj>div{flex:1;line-height:1.35;min-width:0}
+#instaluj b{display:block;font-size:14.5px}
+#instaluj span{display:block;font-size:12px;opacity:.85}
+#btn-instaluj{background:#f7f3ea;color:var(--zielen);border:0;border-radius:10px;
+  font:inherit;font-size:14px;font-weight:700;padding:9px 15px;cursor:pointer;white-space:nowrap}
+#btn-instaluj-nie{background:none;border:0;color:#f7f3ea;opacity:.7;font-size:17px;
+  cursor:pointer;padding:4px 6px;line-height:1}
+
 .zaslona{position:fixed;inset:0;z-index:70;background:var(--tlo);
   display:none;align-items:center;justify-content:center;padding:24px}
 .zaslona.widac{display:flex}
@@ -896,6 +909,15 @@ ol.kroki li{margin-bottom:7px}
 
 
 <!-- ekran logowania -->
+<div id="instaluj">
+  <div>
+    <b>Dodaj ikonę na pulpit</b>
+    <span>Otworzysz jednym kliknięciem, bez szukania linku.</span>
+  </div>
+  <button id="btn-instaluj">Dodaj</button>
+  <button id="btn-instaluj-nie" title="Schowaj">✕</button>
+</div>
+
 <div class="zaslona" id="ja">
   <div class="zaslona-srodek">
     <h2>Kim jesteś?</h2>
@@ -957,7 +979,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=45"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
