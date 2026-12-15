@@ -23,7 +23,11 @@ const NAGLOWKI = {
 const odpowiedz = (d: unknown, kod = 200) =>
   new Response(JSON.stringify(d), { status: kod, headers: NAGLOWKI });
 
-const MODEL = "gemini-3.8-flash";
+/* Kilka nazw, bo Google wylacza starsze modele bez uprzedzenia. Bierzemy
+   pierwszy, ktory odpowie. "Myslenie" wylaczamy - przy liczeniu kalorii
+   nic nie wnosi, a potrafi ciagnac odpowiedz ponad minute. */
+const MODELE = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"];
+const CZAS_NA_ODPOWIEDZ = 25000;
 
 const POLECENIE_ZDJECIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
 
@@ -114,25 +118,44 @@ Deno.serve(async (req) => {
                  : POLECENIE_ZDJECIE)
     : POLECENIE_OPIS + `\n\nPosiłek: "${opisPosilku}"`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-  const odp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": klucz },
-    body: JSON.stringify({
-      contents: [{ parts: base64
-        ? [{ text: podpowiedz }, { inline_data: { mime_type: "image/jpeg", data: base64 } }]
-        : [{ text: podpowiedz }] }],
-      generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-    }),
-  });
+  const cialo = {
+    contents: [{ parts: base64
+      ? [{ text: podpowiedz }, { inline_data: { mime_type: "image/jpeg", data: base64 } }]
+      : [{ text: podpowiedz }] }],
+    generationConfig: {
+      temperature: 0.2,
+      responseMimeType: "application/json",
+      maxOutputTokens: 600,
+      thinkingConfig: { thinkingBudget: 0 },
+    },
+  };
 
-  if (!odp.ok) {
-    const t = await odp.text();
-    // 429 to wyczerpany darmowy limit na dzis - warto powiedziec wprost.
-    return odpowiedz({ blad: odp.status === 429
-      ? "darmowy limit Gemini na dziś wyczerpany, spróbuj jutro"
-      : "Gemini odmówił: " + t.slice(0, 300) }, 502);
+  let dane: any = null, ostatniBlad = "";
+  for (const model of MODELE){
+    const stoper = AbortSignal.timeout(CZAS_NA_ODPOWIEDZ);
+    let odp: Response;
+    try {
+      odp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        { method: "POST", signal: stoper,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": klucz },
+          body: JSON.stringify(cialo) });
+    } catch (e) {
+      ostatniBlad = `model ${model} nie odpowiedział w ${CZAS_NA_ODPOWIEDZ / 1000} s`;
+      continue;
+    }
+
+    if (odp.ok){ dane = await odp.json(); break; }
+
+    const tresc = await odp.text();
+    if (odp.status === 429)
+      return odpowiedz({ blad: "darmowy limit Gemini na dziś wyczerpany, spróbuj jutro" }, 429);
+    // 404 to wylaczony model - probujemy nastepnego. Inne bledy tez,
+    // bo nie ma po co przerywac, skoro zostaly jeszcze nazwy.
+    ostatniBlad = `${model}: ${tresc.slice(0, 200)}`;
   }
+
+  if (!dane) return odpowiedz({ blad: "Gemini nie odpowiedział — " + ostatniBlad }, 502);
 
   const dane = await odp.json();
   const tekst = dane?.candidates?.[0]?.content?.parts?.[0]?.text || "";
