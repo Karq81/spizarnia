@@ -25,7 +25,7 @@ const odpowiedz = (d: unknown, kod = 200) =>
 
 const MODEL = "gemini-2.0-flash";
 
-const POLECENIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
+const POLECENIE_ZDJECIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
 
 Oszacuj, co na nim leży i ile tego jest w gramach, a potem policz wartości
 dla CAŁEJ widocznej porcji.
@@ -42,6 +42,28 @@ Zasady:
 - jeśli zdjęcie jest nieczytelne albo nie ma na nim jedzenia, odpowiedz
   {"blad":"nie widzę jedzenia"};
 - tłuszcz oszacuj ostrożnie - zaniżenie jest gorsze niż zawyżenie.`;
+
+const POLECENIE_OPIS = `Jesteś dietetykiem. Ktoś opisał słowami, co zjadł.
+
+Policz wartości odżywcze dla CAŁEJ opisanej porcji. Opis bywa pisany
+szybko, z literówkami i skrótami - domyśl się, co autor miał na myśli
+("guraczki" to ogórki, "grobo tarte" to grubo tarte, "indyk na wodzie
+robiony" to pierś z indyka gotowana).
+
+Odpowiedz WYŁĄCZNIE obiektem JSON, bez komentarza i bez bloku kodu:
+{"opis":"to, co zrozumiałeś, po polsku, z gramaturą",
+ "kcal":liczba,"bialko":liczba,"tluszcz":liczba,"wegle":liczba,
+ "pewnosc":"wysoka"|"srednia"|"niska"}
+
+Zasady:
+- gdy gramatura jest podana, trzymaj się jej dokładnie;
+- gdy jej nie ma, przyjmij typową porcję dla dorosłego i napisz w opisie,
+  ile założyłeś;
+- gdy nie wiadomo, czy coś smażone czy gotowane, przyjmij gotowane;
+- liczby podaj dla potrawy GOTOWEJ, nie dla surowych składników;
+- tłuszcz oszacuj ostrożnie - zaniżenie jest gorsze niż zawyżenie;
+- nigdy nie odmawiaj z powodu literówki. Policz najlepiej, jak umiesz,
+  i zaznacz niższą pewność.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: NAGLOWKI });
@@ -69,31 +91,37 @@ Deno.serve(async (req) => {
   const { data: wpis, error: bladWpisu } = await db
     .from("na_jutro").select("id, nazwa, zdjecie, opis").eq("id", id).single();
   if (bladWpisu || !wpis) return odpowiedz({ blad: "nie ma takiego posiłku" }, 404);
-  if (!wpis.zdjecie)      return odpowiedz({ blad: "ten posiłek nie ma zdjęcia" }, 400);
+  if (!wpis.zdjecie && !wpis.opis)
+    return odpowiedz({ blad: "ten posiłek nie ma ani zdjęcia, ani opisu" }, 400);
 
-  const { data: plik, error: bladPliku } = await db.storage
-    .from("posilki").download(wpis.zdjecie);
-  if (bladPliku || !plik) return odpowiedz({ blad: "nie udało się pobrać zdjęcia" }, 404);
+  // Zdjecie jest opcjonalne. Sam opis wystarczy, zeby policzyc posilek -
+  // i tak jest taniej oraz dokladniej, bo gramatura jest podana wprost.
+  let base64: string | null = null;
+  if (wpis.zdjecie){
+    const { data: plik } = await db.storage.from("posilki").download(wpis.zdjecie);
+    if (plik){
+      const bajty = new Uint8Array(await plik.arrayBuffer());
+      let binarne = "";
+      for (let i = 0; i < bajty.length; i += 8192)
+        binarne += String.fromCharCode(...bajty.subarray(i, i + 8192));
+      base64 = btoa(binarne);
+    }
+  }
 
-  const bajty = new Uint8Array(await plik.arrayBuffer());
-  let binarne = "";
-  for (let i = 0; i < bajty.length; i += 8192)
-    binarne += String.fromCharCode(...bajty.subarray(i, i + 8192));
-  const base64 = btoa(binarne);
-
-  const podpowiedz = wpis.opis
-    ? POLECENIE + `\n\nOsoba dopisała: "${wpis.opis}". Potraktuj to jako wskazówkę.`
-    : POLECENIE;
+  const opisPosilku = [wpis.nazwa, wpis.opis].filter(Boolean).join(" - ");
+  const podpowiedz = base64
+    ? (wpis.opis ? POLECENIE_ZDJECIE + `\n\nOsoba dopisała: "${wpis.opis}". Potraktuj to jako wskazówkę.`
+                 : POLECENIE_ZDJECIE)
+    : POLECENIE_OPIS + `\n\nPosiłek: "${opisPosilku}"`;
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   const odp = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": klucz },
     body: JSON.stringify({
-      contents: [{ parts: [
-        { text: podpowiedz },
-        { inline_data: { mime_type: "image/jpeg", data: base64 } },
-      ] }],
+      contents: [{ parts: base64
+        ? [{ text: podpowiedz }, { inline_data: { mime_type: "image/jpeg", data: base64 } }]
+        : [{ text: podpowiedz }] }],
       generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
     }),
   });
@@ -131,7 +159,7 @@ Deno.serve(async (req) => {
     wegle:   liczba(wynik.wegle)   ?? 0,
     // Opis zostaje widoczny, zeby bylo wiadomo, z czego wzielo sie te
     // kalorie - i zeby dalo sie poprawic, gdy model sie pomylil.
-    opis: String(wynik.opis || "").slice(0, 300) +
+    opis: (wpis.opis || String(wynik.opis || "").slice(0, 300)) +
           (wynik.pewnosc === "niska" ? " (oszacowanie niepewne)" : ""),
   };
 

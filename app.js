@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 15;
+const WERSJA_DANYCH = 16;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3335,18 +3335,10 @@ function rysujPosilki(){
    sie sam przy nastepnym wejsciu. */
 function powodBrakuWyceny(x){
   if (x.bladWyceny) return bezpieczny(x.bladWyceny);
-  if (!x.opis) return x.zdjecie
-    ? 'czytam zdjęcie…'
-    : 'czeka na wycenę kalorii';
-
-  const nieznane = [];
-  for (const z of rozpoznajTekst(x.opis)){
-    if (!z.produkt) nieznane.push(z.nazwa);
-    else if (!wartosciDla(z.produkt, z.ilosc, z.jednostka)) nieznane.push(z.produkt.nazwa + ' (brak kalorii)');
-  }
-  if (!nieznane.length) return 'czeka na wycenę kalorii';
-  return 'nie rozpoznałem: ' + bezpieczny(nieznane.join(', '));
+  if (x.opis || x.zdjecie) return x.zdjecie ? 'czytam zdjęcie…' : 'liczę…';
+  return 'czeka na wycenę kalorii';
 }
+
 
 let liczenieWToku = false;
 function docenPosilki(){
@@ -3364,7 +3356,7 @@ function docenPosilki(){
     const w = wycenPosilek(
       (PRZEPISY.find(p => p.nazwa === x.nazwa) ? x.nazwa : null),
       x.opis || '', x.osoba);
-    if (!w){ if (x.zdjecie) doWyceny.push(x); continue; }
+    if (!w){ if (x.zdjecie || x.opis) doWyceny.push(x); continue; }
 
     Object.assign(x, w.makro);
     dopiszDoKolejki('zapisz', 'na_jutro', x);
@@ -3373,7 +3365,7 @@ function docenPosilki(){
 
   liczenieWToku = false;
   if (zmian){ zapiszCache(); rysujPosilki(); }
-  if (doWyceny.length) wycenZdjecia(doWyceny);
+  if (doWyceny.length) wycenNaSerwerze(doWyceny);
 }
 
 /* ======================================================================
@@ -3387,7 +3379,7 @@ function docenPosilki(){
    dalej czeka i mowi o tym wprost. Zadnych zmyslonych kalorii.
    ====================================================================== */
 let zdjeciaWToku = new Set();
-async function wycenZdjecia(lista){
+async function wycenNaSerwerze(lista){
   if (!db || !polaczony) return;
   for (const x of lista){
     if (zdjeciaWToku.has(x.id)) continue;
@@ -3869,6 +3861,10 @@ $('#cz-zapisz').onclick = async () => {
     zapiszCache();
     zamknijCoZjedli();
     rysujPosilki();
+    /* Gdy nie dalo sie policzyc u siebie, pytamy serwer od razu -
+       zeby kalorie pojawily sie przy wpisie, a nie przy nastepnym
+       wejsciu w zakladke. */
+    if (!policzone && (opis || sciezka)) wycenNaSerwerze([w]);
   }catch(err){
     alert('Nie udało się zapisać: ' + (err.message || err));
   }finally{
