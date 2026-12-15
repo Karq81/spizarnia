@@ -22,6 +22,7 @@
   --zielen:#2f4a36; --zielen-jasna:#e4ece3; --linia:#e6e0d2;
   --czerwien:#9d3b2f; --czerwien-tlo:#fbeae7;
   --zolty:#8a6a15; --zolty-tlo:#fbf2da;
+  --miedz:#b5793a;
   --cien:0 1px 3px rgba(0,0,0,.07);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -369,6 +370,17 @@ ol.kroki li{margin-bottom:7px}
   display:none;align-items:center;justify-content:center;padding:24px}
 .zaslona.widac{display:flex}
 .zaslona-srodek.szeroki{max-width:460px;text-align:left;max-height:100%;overflow:auto}
+.plan-zdanie{font-size:13.5px;line-height:1.55;margin:2px 0 8px}
+.wykres .linia-plan{fill:none;stroke:var(--miedz);stroke-width:2;stroke-dasharray:5 4;
+  stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.wykres .linia-realna{fill:none;stroke:var(--zielen);stroke-width:2.4;
+  stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.wykres .kropka-realna{fill:var(--zielen)}
+.wykres-pod .próbka{display:inline-block;width:14px;height:3px;border-radius:2px;
+  margin-right:5px;vertical-align:middle}
+.wykres-pod .próbka.plan{background:var(--miedz)}
+.wykres-pod .próbka.realna{background:var(--zielen)}
+
 .wykres{margin:4px 0 2px}
 .wykres svg{width:100%;height:150px;overflow:visible}
 .wykres .linia{fill:none;stroke:var(--zielen);stroke-width:2.2;
@@ -413,6 +425,8 @@ ol.kroki li{margin-bottom:7px}
   background:var(--karta);color:var(--atrament);border-radius:11px;font:inherit;
   font-size:14px;font-weight:700;cursor:pointer}
 .cz-guziki button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+#cz-przepis{width:100%;border:1.5px solid var(--linia);border-radius:12px;
+  background:var(--karta);color:var(--atrament);font:inherit;font-size:15px;padding:11px 12px}
 .cz-pole{position:relative}
 .cz-pole textarea{width:100%;border:1.5px solid var(--linia);border-radius:12px;
   background:var(--karta);color:var(--atrament);font:inherit;font-size:15px;
@@ -691,14 +705,7 @@ ol.kroki li{margin-bottom:7px}
     <div class="ten-telefon" id="ten-telefon"></div>
     <div class="zestawy" id="jutro-zestawy"></div>
 
-    <div class="pole">
-      <label for="jutro-nowe">Co jeszcze tego dnia</label>
-      <input id="jutro-nowe" type="text" autocomplete="off"
-             placeholder="np. zupa pomidorowa, kanapki do pracy">
-    </div>
-    <button class="btn glowny pelny" id="jutro-dodaj">Dopisz</button>
-    <div style="height:8px"></div>
-    <button class="btn pelny" id="btn-cozjedli">🍽️ Co zjedliśmy — zdjęcie albo opis</button>
+    <button class="btn pelny" id="btn-cozjedli">➕ Dodaj posiłek</button>
     <input id="plik-zdjecie" type="file" accept="image/*" capture="environment" hidden>
     <div style="height:16px"></div>
 
@@ -820,6 +827,7 @@ ol.kroki li{margin-bottom:7px}
       <button class="btn glowny pelny" id="pr-zapisz">Zapisz i ustaw cele dnia</button>
 
       <div id="profil-postep"></div>
+      <div id="profil-plan"></div>
     </div>
 
     <div class="notka ostrzezenie">
@@ -1033,7 +1041,10 @@ ol.kroki li{margin-bottom:7px}
     <div class="cz-etykieta">Dla kogo</div>
     <div class="cz-guziki" id="cz-kto"></div>
 
-    <div class="cz-etykieta">Co było na talerzu</div>
+    <div class="cz-etykieta">Z Kuchni</div>
+    <select id="cz-przepis"></select>
+
+    <div class="cz-etykieta">Albo wpisz sam</div>
     <div class="cz-pole">
       <textarea id="cz-opis" rows="3"
         placeholder="np. jajecznica z 3 jajek, 2 kromki chleba, pomidor"></textarea>
@@ -1110,7 +1121,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=55"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,

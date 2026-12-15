@@ -567,6 +567,7 @@ function rysujProfil(){
 
   rysujWyliczenie();
   rysujPostep();
+  wykresPlanu();
 }
 
 function profilZPol(){
@@ -624,6 +625,7 @@ $$('#pr-plec, #pr-wiek, #pr-wzrost, #pr-waga, #pr-aktywnosc, #pr-cel, #pr-waga-c
   .forEach(el => el.oninput = el.onchange = () => {
     $('#pole-waga-cel').style.display = $('#pr-cel').value === 'utrzymanie' ? 'none' : '';
     rysujWyliczenie();
+    wykresPlanu();
   });
 
 $('#profil-osoby').onclick = (e) => {
@@ -668,6 +670,147 @@ function zapiszWage(kto, kg){
                    .sort((a,b) => a.data < b.data ? -1 : 1);
   dopiszDoKolejki('zapisz', 'ustawienia',
                   { klucz:'wagi', wartosc: JSON.stringify(dane.wagi) });
+}
+
+/* ---------------- plan chudniecia ----------------
+
+   Pokazuje, dokad prowadzi wybrane tempo: linia przewidywanej wagi
+   tydzien po tygodniu, a na niej PRAWDZIWE zwazenia.
+
+   Dwie linie na jednym wykresie sa tu najwazniejsza rzecza. Sam plan
+   zawsze wyglada idealnie, bo to tylko odejmowanie. Dopiero zestawiony
+   z tym, co pokazala waga, mowi czy cos dziala.
+
+   1 kg tluszczu to ok. 7700 kcal - stad przeliczenie deficytu na
+   kilogramy. To usrednienie, nie prawo fizyki: pierwszy tydzien zwykle
+   pokazuje wiecej (woda), a po kilku tygodniach tempo zwalnia, bo
+   lzejszy organizm potrzebuje mniej. Dlatego linia jest prosta, a
+   rzeczywistosc falowana.                                              */
+
+function wykresPlanu(){
+  const cel = document.getElementById('profil-plan');
+  if (!cel) return;
+
+  const p = profilZPol();
+  const w = wyliczCele(p);
+
+  if (!w || !p.waga){ cel.innerHTML = ''; return; }
+
+  const tempo = w.cel.ubytek;
+  if (!tempo){
+    cel.innerHTML = '<div class="postep"><div class="postep-stopka">' +
+      'Przy <b>' + w.kcal + ' kcal</b> dziennie waga ma stać w miejscu. ' +
+      'Wybierz chudni\u0119cie, a poka\u017c\u0119 tu, dok\u0105d to prowadzi.</div></div>';
+    return;
+  }
+
+  const docelowa = p.wagaCel || Math.round((p.waga - tempo * 12) * 10) / 10;
+  const doZrzucenia = p.waga - docelowa;
+
+  if (doZrzucenia <= 0){
+    cel.innerHTML = '<div class="postep"><div class="postep-stopka">' +
+      'Waga docelowa jest wy\u017csza ni\u017c obecna \u2014 popraw j\u0105, a narysuj\u0119 plan.' +
+      '</div></div>';
+    return;
+  }
+
+  const TYG = Math.min(26, Math.max(4, Math.ceil(doZrzucenia / tempo)));
+  const W = 340, H = 160, L = 36, P = 10, G = 16, D = 28;
+
+  const plan = [];
+  for (let i = 0; i <= TYG; i++)
+    plan.push(Math.max(docelowa, Math.round((p.waga - tempo * i) * 10) / 10));
+
+  /* Prawdziwe wazenia - tylko te od dzisiaj wstecz, ustawione na osi
+     wedlug tego, ile tygodni temu padly. */
+  const dzis = new Date();
+  const moje = (dane.wagi || []).filter(x => x.osoba === profilKto);
+
+  /* Dzisiaj to tydzien 0. Wczesniejsze wazenia maja ujemny tydzien i
+     tez musza sie zmiescic - bez nich plan wisialby w prozni, a cala
+     wartosc tego wykresu polega na tym, ze widac skad przyszli. */
+  const tydzien = (d) => (zData(d) - zData(jakoData(dzis))) / (7 * 86400000);
+  const najdawniej = moje.length ? Math.min(...moje.map(z => tydzien(z.data))) : 0;
+  const OD = Math.max(-10, Math.floor(najdawniej));
+
+  const wszystkie = plan.concat(moje.map(x => x.kg));
+  const gora = Math.max(...wszystkie) + 1.5;
+  const dol  = Math.min(...wszystkie, docelowa) - 1.5;
+
+  const x = (tyg) => L + (W - L - P) * ((tyg - OD) / (TYG - OD));
+  const y = (kg)  => G + (H - G - D) * (1 - (kg - dol) / (gora - dol));
+
+  const sciezkaPlanu = plan.map((kg, i) =>
+    (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(kg).toFixed(1)).join(' ');
+
+  const realne = moje
+    .map(z => ({ tyg: tydzien(z.data), kg: z.kg }))
+    .filter(z => z.tyg >= OD && z.tyg <= TYG);
+
+  const sciezkaRealna = realne.length > 1
+    ? '<path d="' + realne.map((z, i) =>
+        (i ? 'L' : 'M') + x(z.tyg).toFixed(1) + ' ' + y(z.kg).toFixed(1)
+      ).join(' ') + '" class="linia-realna"/>' : '';
+
+  const kropkiRealne = realne.map(z =>
+    '<circle cx="' + x(z.tyg).toFixed(1) + '" cy="' + y(z.kg).toFixed(1) +
+    '" r="3.4" class="kropka-realna"><title>zwa\u017cone: ' + z.kg + ' kg</title></circle>'
+  ).join('');
+
+  const liniaCelu =
+    '<line x1="' + L + '" y1="' + y(docelowa).toFixed(1) + '" x2="' + (W - P) +
+    '" y2="' + y(docelowa).toFixed(1) + '" class="linia-celu"/>' +
+    '<text x="' + (W - P) + '" y="' + (y(docelowa) - 5).toFixed(1) +
+    '" class="opis-celu" text-anchor="end">' + docelowa + ' kg</text>';
+
+  const podpisyX = [];
+  const rozpietosc = TYG - OD;
+  const krok = rozpietosc > 16 ? 4 : (rozpietosc > 8 ? 2 : 1);
+  for (let i = OD; i <= TYG; i += krok){
+    const d = przesun(dzis, i * 7);
+    podpisyX.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) +
+      '" class="os-x">' + d.getDate() + '.' + (d.getMonth() + 1) + '</text>');
+  }
+
+  const osY = [dol + (gora - dol), dol + (gora - dol) / 2, dol].map(v =>
+    '<text x="' + (L - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" class="os-y">' +
+    Math.round(v) + '</text>').join('');
+
+  const meta = przesun(dzis, Math.ceil(doZrzucenia / tempo) * 7);
+
+  return cel.innerHTML =
+    '<div class="postep">' +
+      '<h4>Plan \u2014 ' + bezpieczny(profilKto) + '</h4>' +
+      '<div class="plan-zdanie">Jedz\u0105c <b>' + w.kcal + ' kcal</b> dziennie ' +
+      'tracisz oko\u0142o <b>' + String(tempo).replace('.', ',') + ' kg</b> tygodniowo. ' +
+      '<b>' + docelowa + ' kg</b> wypada oko\u0142o <b>' +
+      meta.toLocaleDateString('pl-PL', { day:'numeric', month:'long', year:'numeric' }) +
+      '</b>.</div>' +
+      '<div class="wykres"><svg viewBox="0 0 ' + W + ' ' + H + '" ' +
+        'preserveAspectRatio="none" role="img" aria-label="plan chudni\u0119cia">' +
+        osY + liniaCelu +
+        (OD < 0 ? '<line x1="' + x(0).toFixed(1) + '" y1="' + G + '" x2="' +
+                  x(0).toFixed(1) + '" y2="' + (H - D) + '" class="linia-dzis"/>' +
+                  '<text x="' + x(0).toFixed(1) + '" y="' + (G - 4) +
+                  '" class="os-x">dziś</text>' : '') +
+        '<path d="' + sciezkaPlanu + '" class="linia-plan"/>' +
+        sciezkaRealna + kropkiRealne +
+      '</svg></div>' +
+      '<div class="wykres-pod">' +
+        '<span><i class="pr\u00f3bka plan"></i> plan</span>' +
+        '<span><i class="pr\u00f3bka realna"></i> zwa\u017cone</span>' +
+      '</div>' +
+      '<div class="postep-stopka">' +
+        (realne.length
+          ? 'Ciemniejsza linia to Wasze prawdziwe wa\u017cenia. Je\u015bli po dw\u00f3ch ' +
+            'tygodniach idzie wy\u017cej ni\u017c plan, odejmijcie 150 kcal i poczekajcie ' +
+            'kolejne dwa.'
+          : 'Zapisuj wag\u0119 raz w tygodniu, a doryusj\u0119 tu drug\u0105 lini\u0119 \u2014 t\u0119 ' +
+            'prawdziw\u0105. Dopiero ona powie, czy plan dzia\u0142a.') +
+        ' Pierwszy tydzie\u0144 zwykle pokazuje wi\u0119cej, bo schodzi woda, a po ' +
+        'kilku tygodniach tempo zwalnia \u2014 l\u017cejszy organizm potrzebuje mniej.' +
+      '</div>' +
+    '</div>';
 }
 
 function rysujPostep(){
@@ -3116,10 +3259,11 @@ function rysujPosilki(){
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
                     : x.opis ? bezpieczny(x.opis)
                     : x.zdjecie ? 'zdjęcie talerza'
+                    : x.pora ? 'z Kuchni'
                     : 'nie mam rozpisanych składników — nie doliczę') +
               '</div>' +
               ostrzezenieTluszcz(kto, sw) +
-              ((x.zdjecie || x.opis) && !sw
+              ((x.zdjecie || x.opis || x.pora) && !sw
                  ? '<div class="czeka-wycena">czeka na wycenę kalorii</div>' : '') +
               (x.zdjecie ? '<div class="posilek-foto" data-foto="' +
                            bezpieczny(x.zdjecie) + '"></div>' : '') +
@@ -3317,6 +3461,7 @@ const PORY_POSILKU = [
 let czPora = 'Śniadanie';
 let czKto  = null;          // null = wspolne
 let czPlik = null;          // zmniejszone zdjecie, zanim je zapiszemy
+let czPrzepis = '';         // nazwa potrawy wybranej z Kuchni
 
 function poraPoGodzinie(){
   const g = new Date().getHours();
@@ -3331,6 +3476,19 @@ function rysujCoZjedli(){
     '<button data-cz-pora="' + p.id + '"' + (p.id === czPora ? ' class="akt"' : '') +
     '>' + p.ikona + ' ' + p.id + '</button>').join('');
 
+  /* Lista z Kuchni, zawezona do wybranej pory. Pelna lista 31 potraw
+     przy sniadaniu to szukanie, a nie wybieranie. */
+  const klucz = { 'Śniadanie':'sniadanie', 'Obiad':'obiad',
+                  'Kolacja':'kolacja', 'Przekąska':'deser' }[czPora];
+  const pasuje = (pr) => !pr.pora || !pr.pora.length ||
+    pr.pora.some(x => bezOgonkow(String(x)) === klucz);
+  const zKuchni = (typeof PRZEPISY !== 'undefined' ? PRZEPISY : []).filter(pasuje);
+  $('#cz-przepis').innerHTML =
+    '<option value="">\u2014 nie wybieram, wpisz\u0119 sam \u2014</option>' +
+    zKuchni.map(pr => '<option value="' + bezpieczny(pr.nazwa) + '">' +
+                      bezpieczny(pr.nazwa) + '</option>').join('');
+  $('#cz-przepis').value = czPrzepis || '';
+
   $('#cz-kto').innerHTML = osoby().map(o =>
     '<button data-cz-kto="' + bezpieczny(o) + '"' + (o === czKto ? ' class="akt"' : '') +
     '>' + bezpieczny(o) + '</button>').join('') +
@@ -3343,9 +3501,11 @@ function rysujCoZjedli(){
 }
 
 function otworzCoZjedli(){
+  if (!PRZEPISY.length) wczytajPrzepisy().then(rysujCoZjedli);
   czPora = poraPoGodzinie();
   czKto  = osoby().includes(osobaAkt) ? osobaAkt : null;
   czPlik = null;
+  czPrzepis = '';
   $('#cz-opis').value = '';
   $('#cz-foto-stan').textContent = '';
   rysujCoZjedli();
@@ -3364,6 +3524,7 @@ $('#cz-pory').onclick = (e) => {
   const b = e.target.closest('[data-cz-pora]');
   if (!b) return;
   czPora = b.dataset.czPora;
+  czPrzepis = '';            // inna pora to inna lista
   rysujCoZjedli();
 };
 
@@ -3372,6 +3533,13 @@ $('#cz-kto').onclick = (e) => {
   if (!b) return;
   czKto = b.dataset.czKto || null;
   rysujCoZjedli();
+};
+
+$('#cz-przepis').onchange = function(){
+  czPrzepis = this.value;
+  /* Nazwa potrawy ma trafic do opisu, zeby dalo sie ja jeszcze
+     dopisac wlasnymi slowami ("bez smietany", "pol porcji"). */
+  if (czPrzepis && !$('#cz-opis').value.trim()) $('#cz-opis').value = czPrzepis;
 };
 
 $('#cz-mik').onclick = () => sluchaj($('#cz-opis'), $('#cz-mik'), $('#cz-mik-opis'));
@@ -3396,8 +3564,8 @@ $('#plik-zdjecie').onchange = async (e) => {
 $('#cz-zapisz').onclick = async () => {
   stopMikrofon();
   const opis = $('#cz-opis').value.trim();
-  if (!opis && !czPlik)
-    return alert('Napisz, co było na talerzu, albo dodaj zdjęcie.');
+  if (!opis && !czPlik && !czPrzepis)
+    return alert('Wybierz coś z Kuchni, napisz co było na talerzu albo dodaj zdjęcie.');
 
   const b = $('#cz-zapisz');
   b.disabled = true; b.textContent = 'Zapisuję…';
@@ -3413,9 +3581,9 @@ $('#cz-zapisz').onclick = async () => {
 
     /* Kalorii nie zgadujemy - wpis czeka na wycene i dopiero wtedy
        liczy sie do dnia. */
-    const w = { id: nowyId(), nazwa: czPora,
+    const w = { id: nowyId(), nazwa: czPrzepis || czPora, pora: czPora,
                 zestaw: null, osoba: czKto, zrobione: true, dzien: wybranyDzien,
-                zdjecie: sciezka, opis: opis || null };
+                zdjecie: sciezka, opis: (opis && opis !== czPrzepis) ? opis : null };
     dane.naJutro = (dane.naJutro || []).concat([w]);
     dopiszDoKolejki('zapisz', 'na_jutro', w);
     zapiszCache();
@@ -3447,13 +3615,6 @@ $('#tydzien-wstecz').onclick  = () => { wybranyDzien = jakoData(przesun(zData(wy
 $('#tydzien-naprzod').onclick = () => { wybranyDzien = jakoData(przesun(zData(wybranyDzien),  7)); rysujPosilki(); };
 $('#tydzien-dzis').onclick    = () => { wybranyDzien = jakoData(new Date()); rysujPosilki(); };
 
-$('#jutro-dodaj').onclick = () => {
-  const n = $('#jutro-nowe').value.trim();
-  if (!n) return;
-  dopiszNaJutro(n, null);
-  $('#jutro-nowe').value = '';
-};
-$('#jutro-nowe').onkeydown = (e) => { if (e.key === 'Enter') $('#jutro-dodaj').click(); };
 
 $('#jutro-osoby').onclick = (e) => {
   const b = e.target.closest('[data-osoba]');
