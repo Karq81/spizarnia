@@ -310,6 +310,10 @@ async function pobierzWszystko(){
     dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
     if (ust.godzina_resetu) dane.godzinaResetu = Number(ust.godzina_resetu) || 16;
+    if (ust.osoby){
+      try { const o = JSON.parse(ust.osoby); if (Array.isArray(o) && o.length) dane.osoby = o; }
+      catch(e){ /* zepsuty zapis - zostaja domyslne */ }
+    }
     if (ust.zestawy){
       try { const z = JSON.parse(ust.zestawy); if (Array.isArray(z)) dane.zestawy = z; }
       catch(e){ /* zepsuty zapis - zostaja te z pamieci telefonu */ }
@@ -633,6 +637,10 @@ function otworzProdukt(id){
   $('#p-dieta').value = edytowany ? (edytowany.dieta || '') : '';
   $('#p-kod').value       = edytowany ? (edytowany.kod || '') : '';
   $('#p-porcja').value    = edytowany ? (edytowany.porcja ?? '') : '';
+  $('#p-kcal').value      = edytowany ? (edytowany.kcal ?? '') : '';
+  $('#p-bialko').value    = edytowany ? (edytowany.bialko ?? '') : '';
+  $('#p-tluszcz').value   = edytowany ? (edytowany.tluszcz ?? '') : '';
+  $('#p-wegle').value     = edytowany ? (edytowany.wegle ?? '') : '';
   $('#p-trwalosc').value  = edytowany ? (edytowany.trwalosc ?? '') : '';
   $('#p-wstawiono').value = edytowany ? String(edytowany.wstawiono || dzisiaj()).slice(0,10) : dzisiaj();
   odswiezPolaMiejsca();
@@ -657,6 +665,10 @@ $('#p-zapisz').onclick = () => {
     dieta:   $('#p-dieta').value || null,
     kod:       ($('#p-kod').value || '').trim() || null,
     porcja:    Number($('#p-porcja').value) > 0 ? Number($('#p-porcja').value) : null,
+    kcal:      $('#p-kcal').value    === '' ? null : Number($('#p-kcal').value),
+    bialko:    $('#p-bialko').value  === '' ? null : Number($('#p-bialko').value),
+    tluszcz:   $('#p-tluszcz').value === '' ? null : Number($('#p-tluszcz').value),
+    wegle:     $('#p-wegle').value   === '' ? null : Number($('#p-wegle').value),
     trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa, $('#p-kat').value),
     wstawiono: $('#p-wstawiono').value || dzisiaj()
   };
@@ -2238,6 +2250,11 @@ function dataWaznosci(p){
 let podpowiedzianaTrwalosc = null;
 
 function odswiezPolaMiejsca(){
+  const jed = $('#p-jedn').value || '';
+  const o = $('#p-wartosci-opis');
+  if (o) o.textContent = /^(g|ml)/i.test(jed)
+    ? 'Wartości odżywcze na 100 ' + jed + ' (zostaw puste, jeśli nie wiesz)'
+    : 'Wartości odżywcze na 1 ' + (jed || 'sztukę') + ' (zostaw puste, jeśli nie wiesz)';
   const kat = $('#p-kat').value;
   const etykieta = { zamrazarka:'Trafiło do zamrażarki', lodowka:'Trafiło do lodówki',
                      drzwi:'Trafiło do lodówki' }[kat] || 'Trafiło do domu';
@@ -2253,7 +2270,8 @@ function odswiezPolaMiejsca(){
   pole.placeholder = String(nowa);
 }
 
-$('#p-kat').onchange = odswiezPolaMiejsca;
+$('#p-kat').onchange  = odswiezPolaMiejsca;
+$('#p-jedn').onchange = odswiezPolaMiejsca;
 
 function opisWyprawy(w){
   const d = new Date(w.kiedy);
@@ -2312,6 +2330,49 @@ $('#btn-wyprawy').onclick = () => {
    dotyczy; pokazujemy tylko biezacy. Reszta sama schodzi z oczu.
    ====================================================================== */
 
+/* ---------------- wartosci odzywcze ----------------
+
+   Wartosci przy produkcie sa NA 100 g, gdy produkt liczy sie w gramach
+   albo mililitrach, a NA 1 SZTUKE w pozostalych przypadkach. Puste pole
+   znaczy "nie wiem" - wtedy mowimy o tym wprost, zamiast podawac
+   zanizona sume jako pewna.                                          */
+
+const naWage = (p) => /^(g|ml|gram|mililitr)/i.test(String(p.jednostka || ''));
+
+function wartosciDla(p, ilosc){
+  if (!p || p.kcal === null || p.kcal === undefined || p.kcal === '') return null;
+  const mnoznik = naWage(p) ? Number(ilosc) / 100 : Number(ilosc);
+  const licz = (x) => Math.round((Number(x || 0) * mnoznik) * 10) / 10;
+  return {
+    kcal:    Math.round(Number(p.kcal) * mnoznik),
+    bialko:  licz(p.bialko),
+    tluszcz: licz(p.tluszcz),
+    wegle:   licz(p.wegle)
+  };
+}
+
+/* Suma dla zestawu albo listy pozycji. Zwraca tez, ilu skladnikow nie
+   dalo sie policzyc - zeby nie udawac, ze suma jest pelna. */
+function sumaWartosci(pozycje){
+  const s = { kcal:0, bialko:0, tluszcz:0, wegle:0, brakuje:[] };
+  for (const poz of pozycje){
+    const p = poz.produkt ||
+              dane.produkty.find(x => x.id === poz.id) ||
+              dane.produkty.find(x => x.nazwa === poz.nazwa);
+    const w = wartosciDla(p, poz.ilosc);
+    if (!w){ s.brakuje.push(p ? p.nazwa : (poz.nazwa || '?')); continue; }
+    s.kcal += w.kcal; s.bialko += w.bialko; s.tluszcz += w.tluszcz; s.wegle += w.wegle;
+  }
+  const r = (x) => Math.round(x * 10) / 10;
+  s.bialko = r(s.bialko); s.tluszcz = r(s.tluszcz); s.wegle = r(s.wegle);
+  return s;
+}
+
+const opisWartosci = (s) =>
+  s.kcal + ' kcal · B ' + s.bialko + ' g · T ' + s.tluszcz + ' g · W ' + s.wegle + ' g';
+
+const osoby = () => (dane.osoby && dane.osoby.length) ? dane.osoby : ['Michał', 'Żona'];
+
 const godzinaResetu = () => {
   const g = Number(dane.godzinaResetu);
   return Number.isFinite(g) && g >= 0 && g <= 23 ? g : 16;
@@ -2355,35 +2416,85 @@ function rysujJutro(){
     : 'Szykujecie jedzenie na<br><b>jutro — ' + bezpieczny(nazwaDnia) + '</b><br>' +
       '<span style="opacity:.8">lista wyczyści się jutro o ' + g + ':00</span>';
 
-  /* Zestawy ze sniadaniami - najczestsza rzecz, ktora sie szykuje. */
+  /* Dla kogo dopisujemy. Dopoki jest jeden login, wybiera sie recznie;
+     przy drugim loginie bedzie sie dalo ustawic domyslna osobe. */
+  $('#jutro-osoby').innerHTML = osoby().map(o =>
+    '<button data-osoba="' + bezpieczny(o) + '"' +
+      (o === osobaAkt ? ' class="akt"' : '') + '>' + bezpieczny(o) + '</button>').join('');
+
   const zest = dane.zestawy || [];
   $('#jutro-zestawy').innerHTML = zest.length
-    ? '<div class="zestawy-opis">Dopisz gotowy zestaw:</div>' +
-      zest.map((z,i) => '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(z.nazwa) + '</button>').join('')
+    ? '<div class="zestawy-opis">Dopisz gotowy posiłek dla: <b>' + bezpieczny(osobaAkt) + '</b></div>' +
+      zest.map((z,i) => {
+        const s = sumaWartosci(z.pozycje || []);
+        return '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(z.nazwa) +
+               '<span class="kcal-mala">' + s.kcal + ' kcal</span></button>';
+      }).join('')
     : '';
 
-  const moje = (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === klucz)
-                 .sort((a,b) => Number(a.zrobione) - Number(b.zrobione));
+  const moje = (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === klucz);
 
-  $('#jutro-lista').innerHTML = !moje.length
-    ? '<div class="pusto">Jeszcze nic na jutro. Dopisz, co robicie.</div>'
-    : '<div class="sekcja"><h2>Na jutro<span class="licznik-grupy">' +
-      moje.filter(x => x.zrobione).length + ' z ' + moje.length + '</span></h2><div class="lista">' +
-      moje.map(x =>
-        '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
+  if (!moje.length){
+    $('#jutro-lista').innerHTML = '<div class="pusto">Jeszcze nic na jutro. Dopisz, co robicie.</div>';
+    return;
+  }
+
+  let html = '';
+  for (const kto of [...osoby(), null]){
+    const grupa = moje.filter(x => (x.osoba || null) === kto)
+                      .sort((a,b) => Number(a.zrobione) - Number(b.zrobione));
+    if (!grupa.length) continue;
+
+    /* Suma dnia dla tej osoby - liczona tylko z posilkow, ktore maja
+       rozpisane skladniki. Reszta jest wypisana osobno. */
+    const pozycje = [];
+    const bezSkladnikow = [];
+    for (const x of grupa){
+      const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+      if (z) pozycje.push(...(z.pozycje || []));
+      else bezSkladnikow.push(x.nazwa);
+    }
+    const s = sumaWartosci(pozycje);
+    const nieznane = [...new Set([...s.brakuje, ...bezSkladnikow])];
+
+    html += '<div class="sekcja"><h2>' + bezpieczny(kto || 'Wspólne') +
+            '<span class="licznik-grupy">' + grupa.filter(x => x.zrobione).length +
+            ' z ' + grupa.length + '</span></h2>';
+
+    if (pozycje.length)
+      html += '<div class="suma-dnia"><b>' + s.kcal + ' kcal</b>' +
+              '<span>białko ' + s.bialko + ' g · tłuszcz ' + s.tluszcz +
+              ' g · węgle ' + s.wegle + ' g</span>' +
+              (nieznane.length
+                 ? '<span class="uwaga">bez: ' + bezpieczny(nieznane.join(', ')) +
+                   ' — nie mam dla nich wartości</span>' : '') +
+              '</div>';
+
+    html += '<div class="lista">' + grupa.map(x => {
+      const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+      const sw = z ? sumaWartosci(z.pozycje || []) : null;
+      return '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
           '<button class="ptaszek" data-jutro-ptaszek="' + x.id + '" aria-label="zrobione">' +
             (x.zrobione ? '✓' : '') + '</button>' +
           '<div class="opis">' +
             '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
-            (x.zestaw ? '<div class="pod">zestaw — po odhaczeniu zejdzie ze spiżarni</div>' : '') +
+            '<div class="pod">' +
+              (sw ? opisWartosci(sw) + ' · zejdzie ze spiżarni po odhaczeniu'
+                  : 'nie mam rozpisanych składników — nie doliczę') +
+            '</div>' +
           '</div>' +
           '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
-        '</div>').join('') +
-      '</div></div>';
+        '</div>';
+    }).join('') + '</div></div>';
+  }
+
+  $('#jutro-lista').innerHTML = html;
 }
 
+let osobaAkt = 'Michał';
+
 function dopiszNaJutro(nazwa, zestaw){
-  const w = { id: nowyId(), nazwa, zestaw: zestaw || null,
+  const w = { id: nowyId(), nazwa, zestaw: zestaw || null, osoba: osobaAkt,
               zrobione: false, dzien: jakoData(dzienSzykowania()) };
   dane.naJutro = [...(dane.naJutro || []), w];
   dopiszDoKolejki('zapisz', 'na_jutro', w);
@@ -2398,6 +2509,13 @@ $('#jutro-dodaj').onclick = () => {
   $('#jutro-nowe').value = '';
 };
 $('#jutro-nowe').onkeydown = (e) => { if (e.key === 'Enter') $('#jutro-dodaj').click(); };
+
+$('#jutro-osoby').onclick = (e) => {
+  const b = e.target.closest('[data-osoba]');
+  if (!b) return;
+  osobaAkt = b.dataset.osoba;
+  rysujJutro();
+};
 
 $('#jutro-zestawy').onclick = (e) => {
   const b = e.target.closest('[data-jutro-zestaw]');

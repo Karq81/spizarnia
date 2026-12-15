@@ -65,6 +65,18 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.osoby{display:flex;gap:8px;margin:0 0 14px}
+.osoby button{flex:1;min-height:46px;border:1.5px solid var(--linia);background:var(--karta);
+  color:var(--szary);border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.osoby button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.kcal-mala{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
+.suma-dnia{background:var(--zielen-jasna);border:1px solid var(--zielen);border-radius:12px;
+  padding:11px 13px;margin:0 0 9px;line-height:1.5}
+.suma-dnia b{display:block;font-size:19px;color:var(--zielen)}
+.suma-dnia span{display:block;font-size:13px;color:var(--szary)}
+.rzad4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rzad4 input{width:100%}
+
 .jutro-naglowek{background:var(--zielen);color:#f7f3ea;border-radius:14px;
   padding:14px 15px;margin:4px 0 16px;font-size:15px;line-height:1.5}
 .jutro-naglowek b{font-size:17px}
@@ -424,6 +436,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   <section class="widok" id="w-jutro">
     <div class="jutro-naglowek" id="jutro-naglowek"></div>
 
+    <div class="osoby" id="jutro-osoby"></div>
     <div class="zestawy" id="jutro-zestawy"></div>
 
     <div class="pole">
@@ -631,6 +644,15 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
       <div class="pole"><label for="p-min">Kupić, gdy spadnie do</label><input id="p-min" type="number" min="0" step="0.5" inputmode="decimal"></div>
     </div>
     <div class="dwa">
+      <div class="pole pelna">
+        <label id="p-wartosci-opis">Wartości odżywcze na 100 g (zostaw puste, jeśli nie wiesz)</label>
+        <div class="rzad4">
+          <input id="p-kcal"    type="number" min="0" step="any" inputmode="decimal" placeholder="kcal">
+          <input id="p-bialko"  type="number" min="0" step="any" inputmode="decimal" placeholder="białko g">
+          <input id="p-tluszcz" type="number" min="0" step="any" inputmode="decimal" placeholder="tłuszcz g">
+          <input id="p-wegle"   type="number" min="0" step="any" inputmode="decimal" placeholder="węgle g">
+        </div>
+      </div>
       <div class="pole">
         <label for="p-porcja">Ile schodzi na raz</label>
         <input id="p-porcja" type="number" min="0" step="any" inputmode="decimal"
@@ -740,6 +762,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
