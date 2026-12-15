@@ -65,6 +65,14 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.jutro-naglowek{background:var(--zielen);color:#f7f3ea;border-radius:14px;
+  padding:14px 15px;margin:4px 0 16px;font-size:15px;line-height:1.5}
+.jutro-naglowek b{font-size:17px}
+.jutro-poz.zrobione .nazwa{text-decoration:line-through;color:var(--szary)}
+.jutro-poz .ptaszek{width:46px;height:46px;flex:none;border:1.5px solid var(--linia);
+  background:var(--karta);border-radius:12px;font-size:20px;cursor:pointer}
+.jutro-poz.zrobione .ptaszek{background:var(--zielen);border-color:var(--zielen);color:#f7f3ea}
+
 .zestawy{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .zestawy-opis{width:100%;font-size:13px;color:var(--szary);margin-bottom:2px}
 .zestawy button{flex:1 1 44%;min-height:48px;border:1.5px solid var(--zielen);
@@ -413,6 +421,44 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   </section>
 
   <!-- ========== KUCHNIA ========== -->
+  <section class="widok" id="w-jutro">
+    <div class="jutro-naglowek" id="jutro-naglowek"></div>
+
+    <div class="zestawy" id="jutro-zestawy"></div>
+
+    <div class="pole">
+      <label for="jutro-nowe">Co jeszcze szykujecie</label>
+      <input id="jutro-nowe" type="text" autocomplete="off"
+             placeholder="np. kanapki do pracy, zupa na jutro">
+    </div>
+    <button class="btn glowny pelny" id="jutro-dodaj">Dopisz</button>
+    <div style="height:14px"></div>
+
+    <div id="jutro-lista"></div>
+
+    <div class="sekcja">
+      <h2>Kiedy lista ma się czyścić</h2>
+      <div class="notka">
+        Lista nie znika o północy — jedzenie na jutro robicie wieczorem, więc o północy
+        byłaby w połowie zrobiona. Znika o godzinie, którą tu ustawicie: od niej zaczyna
+        się szykowanie na kolejny dzień.
+      </div>
+      <div class="pole">
+        <label for="jutro-godzina">Nowy dzień zaczyna się o</label>
+        <select id="jutro-godzina">
+          <option value="14">14:00</option>
+          <option value="15">15:00</option>
+          <option value="16" selected>16:00</option>
+          <option value="17">17:00</option>
+          <option value="18">18:00</option>
+          <option value="19">19:00</option>
+          <option value="20">20:00</option>
+        </select>
+      </div>
+      <button class="btn pelny" id="jutro-zapisz-godzine">Zapisz godzinę</button>
+    </div>
+  </section>
+
   <section class="widok" id="w-kuchnia">
     <div class="notka">
       <b>Masz przepis?</b><br>
@@ -547,6 +593,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 <nav class="pasek">
   <button data-widok="spizarnia" class="akt"><span class="ik">🧺</span>Co mamy</button>
   <button data-widok="zakupy"><span class="ik">🛒</span>Zakupy</button>
+  <button data-widok="jutro"><span class="ik">🌙</span>Na jutro</button>
   <button data-widok="kuchnia"><span class="ik">🍲</span>Kuchnia</button>
   <button data-widok="dieta"><span class="ik">📋</span>Dieta</button>
 </nav>
@@ -693,6 +740,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

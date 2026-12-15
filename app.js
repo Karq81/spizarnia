@@ -125,7 +125,7 @@ const dzisiaj = () => new Date().toISOString().slice(0,10);
 /* ---------------- stan ---------------- */
 
 let db        = null;      // klient Supabase
-let dane      = { produkty: [], dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [] };
+let dane      = { produkty: [], dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [], naJutro: [] };
 let kolejka   = [];        // zmiany czekające na wysłanie
 let polaczony = false;
 let ladowanie = false;
@@ -162,7 +162,7 @@ function zapiszCache(){
 function wczytajCache(){
   try{
     const d = JSON.parse(localStorage.getItem(KLUCZ_CACHE));
-    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [], ...d };
+    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [], naJutro: [], ...d };
   }catch(e){}
   try{
     const k = JSON.parse(localStorage.getItem(KLUCZ_KOLEJKA));
@@ -290,11 +290,12 @@ async function pobierzWszystko(){
   if (kolejka.length){ wyslijKolejke(); return; }   // najpierw wyślij swoje
   ladowanie = true;
   try{
-    const [p, d, u, w] = await Promise.all([
+    const [p, d, u, w, j] = await Promise.all([
       db.from('produkty').select('*'),
       db.from('dopiski').select('*'),
       db.from('ustawienia').select('*'),
-      db.from('wyprawy').select('*').order('kiedy', { ascending: false }).limit(12)
+      db.from('wyprawy').select('*').order('kiedy', { ascending: false }).limit(12),
+      db.from('na_jutro').select('*').order('dzien', { ascending: false }).limit(60)
     ]);
     if (p.error) throw p.error;
     if (d.error) throw d.error;
@@ -302,11 +303,13 @@ async function pobierzWszystko(){
     dane.produkty = p.data || [];
     dane.dopiski  = d.data || [];
     dane.wyprawy  = (w && !w.error && w.data) || dane.wyprawy || [];
+    dane.naJutro  = (j && !j.error && j.data) || dane.naJutro || [];
     const ust = {};
     for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
     dane.zasady = ust.zasady || dane.zasady || '';
     dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
+    if (ust.godzina_resetu) dane.godzinaResetu = Number(ust.godzina_resetu) || 16;
     if (ust.zestawy){
       try { const z = JSON.parse(ust.zestawy); if (Array.isArray(z)) dane.zestawy = z; }
       catch(e){ /* zepsuty zapis - zostaja te z pamieci telefonu */ }
@@ -378,6 +381,7 @@ function pokaz(nazwa){
   window.scrollTo(0, 0);
   if (nazwa === 'zakupy')    rysujZakupy();
   if (nazwa === 'spizarnia') rysujSpizarnie();
+  if (nazwa === 'jutro')     rysujJutro();
 }
 $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
@@ -1005,6 +1009,7 @@ wczytajCache();
 if (!dane.nawyki) dane.nawyki = "Śniadanie: jogurt — codziennie, to się nie zmienia. Nie proponujcie śniadań.\nObiad gotujemy w domu.\nBez smażenia na głębokim tłuszczu.";
 $('#zasady').value = dane.zasady;
 $('#nawyki').value = dane.nawyki;
+$('#jutro-godzina').value = String(dane.godzinaResetu || 16);
 rysujSpizarnie();
 
 (async function start(){
@@ -2294,3 +2299,164 @@ $('#btn-wyprawy').onclick = () => {
   b.style.display = widac ? 'none' : 'block';
   if (!widac) pokazWyprawy();
 };
+
+/* ======================================================================
+   NA JUTRO - co szykujemy na nastepny dzien
+
+   Lista nie czysci sie o polnocy, bo o polnocy jest w polowie zrobiona:
+   jedzenie na jutro robi sie wieczorem. Czysci sie o godzinie, ktora
+   domownicy sami ustawiaja - od niej zaczyna sie szykowanie na kolejny
+   dzien.
+
+   Nic nie kasujemy. Kazdy wpis pamieta, ktorego "dnia szykowania"
+   dotyczy; pokazujemy tylko biezacy. Reszta sama schodzi z oczu.
+   ====================================================================== */
+
+const godzinaResetu = () => {
+  const g = Number(dane.godzinaResetu);
+  return Number.isFinite(g) && g >= 0 && g <= 23 ? g : 16;
+};
+
+/* Ktory "dzien szykowania" trwa teraz. Przed godzina resetu wciaz trwa
+   wczorajszy - zeby rano bylo widac, co sie wczoraj naszykowalo. */
+function dzienSzykowania(teraz = new Date()){
+  const d = new Date(teraz);
+  if (d.getHours() < godzinaResetu()) d.setDate(d.getDate() - 1);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+const naDzien = (d) => {
+  const x = new Date(d); x.setDate(x.getDate() + 1); return x;
+};
+const jakoData = (d) => {
+  const x = new Date(d);
+  return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') +
+         '-' + String(x.getDate()).padStart(2,'0');
+};
+
+function rysujJutro(){
+  const dzien = dzienSzykowania();
+  const klucz = jakoData(dzien);
+  const cel   = naDzien(dzien);
+
+  const nazwaDnia = cel.toLocaleDateString('pl-PL', { weekday:'long', day:'numeric', month:'long' });
+  const g = godzinaResetu();
+
+  /* Rano patrzy sie na to, co naszykowano wczoraj NA DZIS - i tak to ma
+     byc napisane, zamiast kazac liczyc daty. */
+  const dzis = new Date(); dzis.setHours(0,0,0,0);
+  const naDzis = jakoData(cel) === jakoData(dzis);
+
+  $('#jutro-naglowek').innerHTML = naDzis
+    ? 'To naszykowaliście <b>na dziś</b><br>' +
+      '<span style="opacity:.8">' + bezpieczny(nazwaDnia) +
+      ' · nowa lista zaczyna się dziś o ' + g + ':00</span>'
+    : 'Szykujecie jedzenie na<br><b>jutro — ' + bezpieczny(nazwaDnia) + '</b><br>' +
+      '<span style="opacity:.8">lista wyczyści się jutro o ' + g + ':00</span>';
+
+  /* Zestawy ze sniadaniami - najczestsza rzecz, ktora sie szykuje. */
+  const zest = dane.zestawy || [];
+  $('#jutro-zestawy').innerHTML = zest.length
+    ? '<div class="zestawy-opis">Dopisz gotowy zestaw:</div>' +
+      zest.map((z,i) => '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(z.nazwa) + '</button>').join('')
+    : '';
+
+  const moje = (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === klucz)
+                 .sort((a,b) => Number(a.zrobione) - Number(b.zrobione));
+
+  $('#jutro-lista').innerHTML = !moje.length
+    ? '<div class="pusto">Jeszcze nic na jutro. Dopisz, co robicie.</div>'
+    : '<div class="sekcja"><h2>Na jutro<span class="licznik-grupy">' +
+      moje.filter(x => x.zrobione).length + ' z ' + moje.length + '</span></h2><div class="lista">' +
+      moje.map(x =>
+        '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
+          '<button class="ptaszek" data-jutro-ptaszek="' + x.id + '" aria-label="zrobione">' +
+            (x.zrobione ? '✓' : '') + '</button>' +
+          '<div class="opis">' +
+            '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
+            (x.zestaw ? '<div class="pod">zestaw — po odhaczeniu zejdzie ze spiżarni</div>' : '') +
+          '</div>' +
+          '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
+        '</div>').join('') +
+      '</div></div>';
+}
+
+function dopiszNaJutro(nazwa, zestaw){
+  const w = { id: nowyId(), nazwa, zestaw: zestaw || null,
+              zrobione: false, dzien: jakoData(dzienSzykowania()) };
+  dane.naJutro = [...(dane.naJutro || []), w];
+  dopiszDoKolejki('zapisz', 'na_jutro', w);
+  zapiszCache();
+  rysujJutro();
+}
+
+$('#jutro-dodaj').onclick = () => {
+  const n = $('#jutro-nowe').value.trim();
+  if (!n) return;
+  dopiszNaJutro(n, null);
+  $('#jutro-nowe').value = '';
+};
+$('#jutro-nowe').onkeydown = (e) => { if (e.key === 'Enter') $('#jutro-dodaj').click(); };
+
+$('#jutro-zestawy').onclick = (e) => {
+  const b = e.target.closest('[data-jutro-zestaw]');
+  if (!b) return;
+  const z = (dane.zestawy || [])[Number(b.dataset.jutroZestaw)];
+  if (z) dopiszNaJutro(z.nazwa, z.nazwa);
+};
+
+$('#jutro-lista').onclick = (e) => {
+  const pt = e.target.closest('[data-jutro-ptaszek]');
+  const us = e.target.closest('[data-jutro-usun]');
+
+  if (us){
+    const w = (dane.naJutro || []).find(x => x.id === us.dataset.jutroUsun);
+    if (!w) return;
+    dane.naJutro = dane.naJutro.filter(x => x.id !== w.id);
+    dopiszDoKolejki('skasuj', 'na_jutro', w);
+    zapiszCache();
+    return rysujJutro();
+  }
+
+  if (!pt) return;
+  const w = (dane.naJutro || []).find(x => x.id === pt.dataset.jutroPtaszek);
+  if (!w) return;
+
+  w.zrobione = !w.zrobione;
+  dopiszDoKolejki('zapisz', 'na_jutro', w);
+
+  /* Odhaczony zestaw schodzi ze spizarni - po to go szykowano. */
+  if (w.zrobione && w.zestaw){
+    const z = (dane.zestawy || []).find(x => x.nazwa === w.zestaw);
+    if (z){
+      const kroki = zestawDoZnalezionych(z);
+      let zdjete = 0;
+      for (const k of kroki){
+        if (!k.produkt) continue;
+        k.produkt.ilosc = Math.max(0, Math.round((Number(k.produkt.ilosc) - k.ilosc) * 100) / 100);
+        dopiszDoKolejki('zapisz', 'produkty', k.produkt);
+        zdjete++;
+      }
+      if (zdjete) alert('Odhaczone. ' + zdjete + ' rzeczy zeszło ze spiżarni.');
+    }
+  }
+
+  zapiszCache();
+  rysujJutro();
+  rysujSpizarnie();
+};
+
+$('#jutro-zapisz-godzine').onclick = () => {
+  dane.godzinaResetu = Number($('#jutro-godzina').value) || 16;
+  dopiszDoKolejki('zapisz', 'ustawienia',
+                  { klucz: 'godzina_resetu', wartosc: String(dane.godzinaResetu) });
+  zapiszCache();
+  rysujJutro();
+  alert('Zapisane. Nowy dzień będzie się zaczynał o ' + dane.godzinaResetu + ':00.');
+};
+
+/* Telefon lezal w kieszeni przez zmiane dnia - po powrocie przeliczamy. */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && $('#w-jutro').classList.contains('akt')) rysujJutro();
+});
