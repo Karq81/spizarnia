@@ -26,8 +26,8 @@ const odpowiedz = (d: unknown, kod = 200) =>
 /* Kilka nazw, bo Google wylacza starsze modele bez uprzedzenia. Bierzemy
    pierwszy, ktory odpowie. "Myslenie" wylaczamy - przy liczeniu kalorii
    nic nie wnosi, a potrafi ciagnac odpowiedz ponad minute. */
-const MODELE = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"];
-const CZAS_NA_ODPOWIEDZ = 25000;
+const MODELE = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"];
+const CZAS_NA_ODPOWIEDZ = 35000;
 
 const POLECENIE_ZDJECIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
 
