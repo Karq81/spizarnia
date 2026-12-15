@@ -70,6 +70,16 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   font-size:17px;cursor:pointer;opacity:.6;align-self:center}
 .zdejmij:active{opacity:1}
 
+.ile-osob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 2px;
+  background:var(--zielen-jasna);border-radius:12px;padding:10px 12px}
+.ile-osob>span{font-size:14px;font-weight:700;color:var(--zielen)}
+.ile-osob-guziki{display:flex;gap:5px;flex:1;min-width:190px}
+.ile-osob-guziki button{flex:1;min-height:40px;border:1.5px solid var(--linia);
+  background:var(--karta);color:var(--atrament);border-radius:10px;font:inherit;
+  font-size:15px;font-weight:700;cursor:pointer}
+.ile-osob-guziki button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+ul.skladniki li b{font-weight:700}
+
 .kafel-pory{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
   background:var(--karta);border:1px solid var(--linia);border-radius:16px;
   padding:15px 14px;margin-bottom:10px;font:inherit;color:var(--atrament);cursor:pointer}
@@ -872,6 +882,6 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

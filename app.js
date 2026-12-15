@@ -328,6 +328,7 @@ async function pobierzWszystko(){
     dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
     if (ust.godzina_resetu) dane.godzinaResetu = Number(ust.godzina_resetu) || 16;
+    if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
     if (ust.osoby){
       try { const o = JSON.parse(ust.osoby); if (Array.isArray(o) && o.length) dane.osoby = o; }
       catch(e){ /* zepsuty zapis - zostaja domyslne */ }
@@ -2785,6 +2786,51 @@ let poraAkt = null;
 let tylkoWykonalne = false;
 let otwartyPrzepis = null;
 
+/* Na ile osob gotujemy. Przepisy sa rozpisane na 2 porcje - przy innej
+   liczbie skalujemy ilosci. Wybor jest wspolny dla obu telefonow. */
+const BAZA_PORCJI = 2;
+let ileOsob = 2;
+
+/* Liczba czytelna dla kogos, kto stoi nad garnkiem: gramy do pelnych
+   dziesiatek albo piatek, sztuki do polowek. Nie "133.333 g". */
+function ladnaMiara(n, jednostka){
+  const waga = /^(g|ml)$/i.test(String(jednostka || '').trim());
+  if (waga){
+    if (n >= 200) return String(Math.round(n / 10) * 10);
+    if (n >= 20)  return String(Math.round(n / 5) * 5);
+    return String(Math.round(n));
+  }
+  const p = Math.round(n * 2) / 2;
+  return String(p).replace('.', ',').replace(',5', ' i pół').replace('0 i pół', 'pół');
+}
+
+/* Skalowanie opisu ilosci. Gdy da sie odczytac liczbe - mnozymy ja.
+   Gdy nie ("peczek", "kilka galazek") - dopisujemy mnoznik zamiast
+   zmyslac gramature, ktorej w przepisie nie ma. */
+function skalujIlosc(tekst, mnoznik){
+  const t = String(tekst || '').trim();
+  if (mnoznik === 1) return t;
+
+  const m = t.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+  if (m){
+    const n = Number(m[1].replace(',', '.')) * mnoznik;
+    const reszta = m[2].trim();
+    const jed = (reszta.match(/^(g|ml)\b/i) || [])[1] || '';
+    return ladnaMiara(n, jed) + (reszta ? ' ' + reszta : '');
+  }
+
+  if (/^pół\b/i.test(t)){
+    const reszta = t.replace(/^pół\s*/i, '');
+    return ladnaMiara(0.5 * mnoznik, '') + (reszta ? ' ' + reszta : '');
+  }
+
+  const krotnosc = Math.round(mnoznik * 2) / 2;
+  return t + ' ×' + String(krotnosc).replace('.', ',');
+}
+
+const odmianaOsob = (n) =>
+  n === 1 ? 'osobę' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'osoby' : 'osób';
+
 async function wczytajPrzepisy(){
   if (PRZEPISY.length) return;
   try {
@@ -2885,11 +2931,21 @@ const odmianaPrzepis = (n) =>
   n === 1 ? 'przepis' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'przepisy' : 'przepisów';
 
 function rozwinPrzepis(pr, brak){
+  const mnoznik = ileOsob / (pr.porcje || BAZA_PORCJI);
+
+  const wybor = '<div class="ile-osob">' +
+    '<span>Na ile osób?</span>' +
+    '<div class="ile-osob-guziki">' +
+      [1,2,3,4,5,6].map(n =>
+        '<button data-osob="' + n + '"' + (n === ileOsob ? ' class="akt"' : '') + '>' + n + '</button>'
+      ).join('') +
+    '</div></div>';
+
   const skladniki = pr.skladniki.map(s => {
     const jest = maSkladnik(s.nazwa);
     return '<li class="' + (jest ? 'jest' : 'nie-ma') + '">' +
       '<span>' + (jest ? '✓' : '○') + '</span>' +
-      bezpieczny(s.nazwa) + ' — ' + bezpieczny(s.ile) + '</li>';
+      bezpieczny(s.nazwa) + ' — <b>' + bezpieczny(skalujIlosc(s.ile, mnoznik)) + '</b></li>';
   }).join('');
 
   const kroki = pr.kroki.map(k => '<li>' + bezpieczny(k) + '</li>').join('');
@@ -2902,7 +2958,8 @@ function rozwinPrzepis(pr, brak){
     : '';
 
   return '<div class="przepis-srodek">' +
-      '<h3>Składniki <span>na 2 porcje</span></h3>' +
+      wybor +
+      '<h3>Składniki <span>na ' + ileOsob + ' ' + odmianaOsob(ileOsob) + '</span></h3>' +
       '<ul class="skladniki">' + skladniki + '</ul>' +
       guziki +
       '<h3>Jak zrobić</h3>' +
@@ -2936,6 +2993,14 @@ $('#przepisy-filtry').onclick = (e) => {
 };
 
 $('#przepisy-lista').onclick = (e) => {
+  const os = e.target.closest('[data-osob]');
+  if (os){
+    ileOsob = Number(os.dataset.osob) || 2;
+    dopiszDoKolejki('zapisz', 'ustawienia', { klucz:'ile_osob', wartosc:String(ileOsob) });
+    rysujPrzepisy();
+    return;
+  }
+
   const glowa = e.target.closest('[data-przepis]');
   const mam   = e.target.closest('[data-mam]');
   const kup   = e.target.closest('[data-kup]');
