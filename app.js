@@ -250,6 +250,7 @@ setInterval(() => { if (kolejka.length) wyslijKolejke(); }, 20000);
 
 /* Po zmianie osoby wszystko, co od niej zalezy, ma sie przerysowac. */
 function rysujWszystko(){
+  rysujProfil();
   rysujSpizarnie();
   rysujZakupy();
   rysujPosilki();
@@ -360,6 +361,10 @@ async function pobierzWszystko(){
     if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
     if (ust.wariant_przepisow && WARIANTY.some(w => w.id === ust.wariant_przepisow))
       wariant = ust.wariant_przepisow;
+    if (ust.wagi){
+      try { const w = JSON.parse(ust.wagi); if (Array.isArray(w)) dane.wagi = w; }
+      catch(e){ /* zepsuty zapis - bez historii wagi */ }
+    }
     if (ust.stale){
       try { const s = JSON.parse(ust.stale); if (Array.isArray(s)) dane.stale = s; }
       catch(e){ /* zepsuty zapis - bez stalych pozycji */ }
@@ -466,6 +471,263 @@ $('#btn-instaluj-nie').onclick = () => {
   localStorage.setItem(KLUCZ_INSTAL, '1');
   $('#instaluj').classList.remove('widac');
 };
+
+/* ---------------- profil i cele ----------------
+
+   Zapotrzebowanie liczymy wzorem Mifflina-St Jeora - tego samego,
+   ktorego uzywaja dietetycy. To nadal SZACUNEK: dwie osoby o tej samej
+   wadze i wzroscie potrafia sie roznic o 200 kcal. Prawdziwa odpowiedz
+   daje waga po dwoch tygodniach, nie wzor.
+
+   Niczego nie nadpisujemy po cichu - wyliczenie wchodzi do celow
+   dopiero po dotknieciu przycisku.                                   */
+
+const AKTYWNOSCI = [
+  { id:'siedzaca',  x:1.30, opis:'Praca siedząca, mało chodzenia (np. wózek widłowy)' },
+  { id:'lekka',     x:1.45, opis:'Biuro + spacer, ok. 7–8 tys. kroków' },
+  { id:'srednia',   x:1.60, opis:'Na nogach przez pół dnia albo 3 treningi w tygodniu' },
+  { id:'duza',      x:1.75, opis:'Praca fizyczna albo codzienny trening' }
+];
+
+const CELE = [
+  { id:'utrzymanie', ubytek:0,    opis:'Utrzymać wagę' },
+  { id:'wolno',      ubytek:0.25, opis:'Chudnąć spokojnie — 0,25 kg na tydzień' },
+  { id:'normalnie',  ubytek:0.5,  opis:'Chudnąć — 0,5 kg na tydzień' }
+];
+
+let profilKto = null;
+
+const profilDomyslny = () => ({
+  plec:'m', wiek:null, wzrost:null, waga:null,
+  aktywnosc:'lekka', cel:'utrzymanie', wagaCel:null
+});
+
+function profilOsoby(kto){
+  const p = (dane.profile || {})[kto] || {};
+  return Object.assign(profilDomyslny(), p);
+}
+
+/* Mifflin-St Jeor: spoczynkowa przemiana materii. */
+function przemianaSpoczynkowa(p){
+  if (!p.waga || !p.wzrost || !p.wiek) return null;
+  const baza = 10 * Number(p.waga) + 6.25 * Number(p.wzrost) - 5 * Number(p.wiek);
+  return Math.round(baza + (p.plec === 'k' ? -161 : 5));
+}
+
+function wyliczCele(p){
+  const spm = przemianaSpoczynkowa(p);
+  if (!spm) return null;
+  const akt = AKTYWNOSCI.find(a => a.id === p.aktywnosc) || AKTYWNOSCI[1];
+  const utrzymanie = Math.round(spm * akt.x);
+  const cel = CELE.find(c => c.id === p.cel) || CELE[0];
+  /* 1 kg tluszczu to ok. 7700 kcal, czyli 0,5 kg/tydzien = 550 kcal/dzien. */
+  const minus = Math.round(cel.ubytek * 7700 / 7);
+  let kcal = utrzymanie - minus;
+
+  /* Ponizej przemiany spoczynkowej nie schodzimy. Taki deficyt to juz
+     nie odchudzanie, tylko glodzenie, i konczy sie efektem jojo. */
+  const podloga = Math.max(spm, p.plec === 'k' ? 1200 : 1500);
+  const przyciete = kcal < podloga;
+  if (przyciete) kcal = podloga;
+
+  const bialko  = Math.round(Number(p.waga) * (cel.ubytek > 0 ? 1.8 : 1.6));
+  let tluszcz = Math.round(kcal * 0.28 / 9);
+
+  /* Kto ma wpisany limit tluszczu na posilek, ten ma go z powodu
+     zdrowotnego. Wzor nie ma prawa go podniesc. */
+  const stary = (dane.profile || {})[profilKto] || {};
+  const limitZdrowotny = !!stary.tluszczNaPosilek;
+  if (limitZdrowotny && stary.tluszcz) tluszcz = stary.tluszcz;
+
+  return { spm, utrzymanie, kcal, minus, bialko, tluszcz, przyciete,
+           limitZdrowotny, akt, cel };
+}
+
+function rysujProfil(){
+  if (!profilKto || !osoby().includes(profilKto)) profilKto = ktoJa() || osoby()[0];
+
+  $('#profil-osoby').innerHTML = osoby().map(o =>
+    '<button data-profil-kto="' + bezpieczny(o) + '"' +
+    (o === profilKto ? ' class="akt"' : '') + '>' + bezpieczny(o) + '</button>').join('');
+
+  $('#pr-aktywnosc').innerHTML = AKTYWNOSCI.map(a =>
+    '<option value="' + a.id + '">' + a.opis + '</option>').join('');
+  $('#pr-cel').innerHTML = CELE.map(c =>
+    '<option value="' + c.id + '">' + c.opis + '</option>').join('');
+
+  const p = profilOsoby(profilKto);
+  $('#pr-plec').value      = p.plec || 'm';
+  $('#pr-wiek').value      = p.wiek   || '';
+  $('#pr-wzrost').value    = p.wzrost || '';
+  $('#pr-waga').value      = p.waga   || '';
+  $('#pr-aktywnosc').value = p.aktywnosc || 'lekka';
+  $('#pr-cel').value       = p.cel || 'utrzymanie';
+  $('#pr-waga-cel').value  = p.wagaCel || '';
+  $('#pole-waga-cel').style.display = p.cel === 'utrzymanie' ? 'none' : '';
+
+  rysujWyliczenie();
+  rysujPostep();
+}
+
+function profilZPol(){
+  const p = profilOsoby(profilKto);
+  p.plec      = $('#pr-plec').value;
+  p.wiek      = Number($('#pr-wiek').value) || null;
+  p.wzrost    = Number($('#pr-wzrost').value) || null;
+  p.waga      = Number(String($('#pr-waga').value).replace(',', '.')) || null;
+  p.aktywnosc = $('#pr-aktywnosc').value;
+  p.cel       = $('#pr-cel').value;
+  p.wagaCel   = Number(String($('#pr-waga-cel').value).replace(',', '.')) || null;
+  return p;
+}
+
+function rysujWyliczenie(){
+  const p = profilZPol();
+  const w = wyliczCele(p);
+  if (!w){
+    $('#profil-wynik').innerHTML =
+      '<div class="wyliczenie"><div class="skad">Wpisz wiek, wzrost i wagę, ' +
+      'a policzę, ile kalorii potrzebujesz.</div></div>';
+    return;
+  }
+
+  const wiersz = (a, b, klasa) =>
+    '<div class="wiersz"><span>' + a + '</span><b' +
+    (klasa ? ' class="' + klasa + '"' : '') + '>' + b + '</b></div>';
+
+  $('#profil-wynik').innerHTML =
+    '<div class="wyliczenie">' +
+      '<h4>Ile potrzebujesz</h4>' +
+      wiersz('Sam organizm, w spoczynku', w.spm + ' kcal') +
+      wiersz('Z Twoim dniem', w.utrzymanie + ' kcal') +
+      (w.minus ? wiersz('Na chudnięcie', '− ' + w.minus + ' kcal') : '') +
+      wiersz('<b>Twój cel na dzień</b>', w.kcal + ' kcal', 'duzy') +
+      wiersz('Białko', w.bialko + ' g') +
+      wiersz('Tłuszcz', w.tluszcz + ' g' + (w.limitZdrowotny ? ' — Twój limit' : '')) +
+      '<div class="skad">' +
+        (w.limitZdrowotny
+          ? '<b>Twój limit tłuszczu zostaje bez zmian.</b> Wynika z Twojego ' +
+            'zdrowia, a nie z wyliczenia — wzór go nie rusza. '
+          : '') +
+        (w.przyciete
+          ? '<b>Podniosłem cel do ' + w.kcal + ' kcal.</b> Niżej to już nie ' +
+            'odchudzanie, tylko głodzenie — organizm zwalnia i waga wraca. '
+          : '') +
+        'Liczone wzorem Mifflina-St Jeora, tego samego co u dietetyków. ' +
+        'To nadal <b>szacunek</b>: dwie osoby o tej samej wadze potrafią się ' +
+        'różnić o 200 kcal. Prawdziwą odpowiedź da waga po dwóch tygodniach.' +
+      '</div>' +
+    '</div>';
+}
+
+$$('#pr-plec, #pr-wiek, #pr-wzrost, #pr-waga, #pr-aktywnosc, #pr-cel, #pr-waga-cel')
+  .forEach(el => el.oninput = el.onchange = () => {
+    $('#pole-waga-cel').style.display = $('#pr-cel').value === 'utrzymanie' ? 'none' : '';
+    rysujWyliczenie();
+  });
+
+$('#profil-osoby').onclick = (e) => {
+  const b = e.target.closest('[data-profil-kto]');
+  if (!b) return;
+  profilKto = b.dataset.profilKto;
+  rysujProfil();
+};
+
+$('#pr-zapisz').onclick = () => {
+  const p = profilZPol();
+  const w = wyliczCele(p);
+  if (!w) return alert('Wpisz wiek, wzrost i wagę.');
+
+  p.kcal   = w.kcal;
+  p.bialko = w.bialko;
+
+  /* Limit tluszczu Michala wynika z polipow pecherzyka i jest jego
+     ustaleniem, a nie czyms, co ma wyliczac wzor. Zostaje jak byl. */
+  const stary = (dane.profile || {})[profilKto] || {};
+  p.tluszcz = stary.tluszczNaPosilek ? stary.tluszcz : w.tluszcz;
+  if (stary.tluszczNaPosilek) p.tluszczNaPosilek = stary.tluszczNaPosilek;
+
+  dane.profile = Object.assign({}, dane.profile, { [profilKto]: p });
+  dopiszDoKolejki('zapisz', 'ustawienia',
+                  { klucz:'profile', wartosc: JSON.stringify(dane.profile) });
+
+  zapiszWage(profilKto, p.waga);
+  zapiszCache();
+  rysujProfil();
+  rysujPosilki();
+  alert('Zapisane. Cele na dzień: ' + w.kcal + ' kcal, ' + w.bialko + ' g białka.');
+};
+
+/* ---- waga w czasie: tu jest cala motywacja ---- */
+
+function zapiszWage(kto, kg){
+  if (!kg) return;
+  const dzis = jakoData(new Date());
+  const lista = (dane.wagi || []).filter(x => !(x.osoba === kto && x.data === dzis));
+  dane.wagi = lista.concat([{ osoba: kto, data: dzis, kg: Number(kg) }])
+                   .sort((a,b) => a.data < b.data ? -1 : 1);
+  dopiszDoKolejki('zapisz', 'ustawienia',
+                  { klucz:'wagi', wartosc: JSON.stringify(dane.wagi) });
+}
+
+function rysujPostep(){
+  const p = profilOsoby(profilKto);
+  const moje = (dane.wagi || []).filter(x => x.osoba === profilKto);
+  const cel = document.getElementById('profil-postep');
+  if (!cel) return;
+
+  if (!moje.length || !p.waga){
+    cel.innerHTML = '<div class="postep"><div class="postep-stopka">' +
+      'Zapisz wagę, a od następnego razu pokażę, ile już ubyło.</div></div>';
+    return;
+  }
+
+  const start = moje[0], teraz = moje[moje.length - 1];
+  const zmiana = Math.round((teraz.kg - start.kg) * 10) / 10;
+
+  let srodek, stopka = '';
+  if (p.cel !== 'utrzymanie' && p.wagaCel){
+    const doZrobienia = Math.round((start.kg - p.wagaCel) * 10) / 10;
+    const zrobione    = Math.round((start.kg - teraz.kg) * 10) / 10;
+    const zostalo     = Math.round((teraz.kg - p.wagaCel) * 10) / 10;
+    const proc = doZrobienia > 0
+      ? Math.max(0, Math.min(100, Math.round(zrobione / doZrobienia * 100))) : 0;
+
+    srodek =
+      '<div class="duza-liczba">' + (zostalo > 0 ? zostalo + ' kg' : 'Cel osiągnięty!') + '</div>' +
+      '<div class="pod-liczba">' + (zostalo > 0 ? 'zostało do ' + p.wagaCel + ' kg' : 'brawo') + '</div>' +
+      '<div class="postep-tor"><i style="width:' + proc + '%"></i></div>' +
+      '<div class="postep-stopka"><b>' + proc + '%</b> drogi za Tobą' +
+      (zrobione > 0 ? ' · zrzucone ' + zrobione + ' kg' : '') + '</div>';
+
+    const tempo = CELE.find(c => c.id === p.cel);
+    if (zostalo > 0 && tempo && tempo.ubytek){
+      const tygodni = Math.ceil(zostalo / tempo.ubytek);
+      const kiedy = przesun(new Date(), tygodni * 7);
+      stopka = 'W tym tempie ' + p.wagaCel + ' kg wypada około <b>' +
+        kiedy.toLocaleDateString('pl-PL', { day:'numeric', month:'long', year:'numeric' }) +
+        '</b>. Spokojne tempo trzyma się dłużej niż szybkie.';
+    }
+  }else{
+    srodek =
+      '<div class="duza-liczba">' + teraz.kg + ' kg</div>' +
+      '<div class="pod-liczba">' +
+      (zmiana === 0 ? 'bez zmian' : (zmiana < 0 ? zmiana : '+' + zmiana) + ' kg od startu') +
+      '</div>';
+  }
+
+  const ostatnie = moje.slice(-8).map(x =>
+    '<span>' + zData(x.data).toLocaleDateString('pl-PL', { day:'numeric', month:'short' }) +
+    ': <b>' + x.kg + ' kg</b></span>').join('');
+
+  cel.innerHTML =
+    '<div class="postep">' +
+      '<h4>' + bezpieczny(profilKto) + ' — jak idzie</h4>' +
+      srodek +
+      (stopka ? '<div class="postep-stopka" style="margin-top:7px">' + stopka + '</div>' : '') +
+      '<div class="wagi-lista">' + ostatnie + '</div>' +
+    '</div>';
+}
 
 /* ---------------- zmiany na żywo ---------------- */
 
