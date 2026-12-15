@@ -105,6 +105,26 @@ Deno.serve(async (req) => {
       .filter(Boolean);
   }
 
+  // 3) zwykly HTML - pojemnik, ktorego klasa mowi o skladnikach,
+  //    np. Kwestia Smaku: <div class="field-name-field-skladniki"><ul><li>...
+  if (!skladniki.length) {
+    const kandydaci = [...dok.querySelectorAll(
+      '[class*="skladnik"],[class*="skladnik" i],[id*="skladnik"],' +
+      '[class*="ingredient"],[class*="ingredient" i],[id*="ingredient"],' +
+      '[class*="sk\u0142adnik"],[id*="sk\u0142adnik"]'
+    )];
+    let najlepszy: any = null, ile = 0;
+    for (const k of kandydaci) {
+      const li = (k as any).querySelectorAll("li");
+      if (li.length > ile) { ile = li.length; najlepszy = k; }
+    }
+    if (najlepszy && ile >= 2) {
+      skladniki = [...(najlepszy as any).querySelectorAll("li")]
+        .map((e: any) => sprzataj(e.textContent ?? ""))
+        .filter(Boolean);
+    }
+  }
+
   if (!tytul) tytul = sprzataj(dok.querySelector("h1")?.textContent ?? "") ||
                       sprzataj(dok.querySelector("title")?.textContent ?? "");
 
