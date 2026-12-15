@@ -2535,6 +2535,11 @@ function makroPosilku(x){
   if (w) return w;
   const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
   if (!z) return null;
+  /* Zestaw moze miec wlasne makro - np. makaron robi sie na BIALKACH
+     jaj, a nie calych jajkach, wiec liczenie z produktu "Jajka" dalo by
+     o 9 g tluszczu za duzo. Przy limicie 12 g na posilek to nie drobiazg. */
+  const m = wlasneMakro(z);
+  if (m) return m;
   const s = sumaWartosci(z.pozycje || []);
   return s.brakuje.length && !s.kcal ? null : s;
 }
