@@ -59,6 +59,15 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 /* --- sekcje kategorii --- */
 .sekcja{margin:18px 0 0}
+.sekcja.pilna{border:1.5px solid var(--czerwien);border-radius:16px;
+  padding:12px 11px 6px;margin:4px 0 20px;background:var(--czerwien-tlo)}
+.sekcja.pilna>h2{color:var(--czerwien);font-size:14px}
+.sekcja.pilna .lista{box-shadow:none}
+.licznik-grupy{margin-left:8px;font-size:11px;font-weight:700;color:var(--szary);
+  background:var(--karta);border:1px solid var(--linia);border-radius:999px;
+  padding:1px 7px;letter-spacing:0;text-transform:none}
+#miejsca button.pilne{border-color:var(--czerwien);color:var(--czerwien)}
+#miejsca button.pilne.akt{background:var(--czerwien);color:#fff;border-color:var(--czerwien)}
 .sekcja>h2{
   font-size:13px;text-transform:uppercase;letter-spacing:.08em;
   color:var(--szary);margin:0 4px 7px;
@@ -502,7 +511,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 </div>
 
 <nav class="pasek">
-  <button data-widok="spizarnia" class="akt"><span class="ik">🧺</span>Spiżarnia</button>
+  <button data-widok="spizarnia" class="akt"><span class="ik">🧺</span>Co mamy</button>
   <button data-widok="zakupy"><span class="ik">🛒</span>Zakupy</button>
   <button data-widok="kuchnia"><span class="ik">🍲</span>Kuchnia</button>
   <button data-widok="dieta"><span class="ik">📋</span>Dieta</button>
@@ -641,6 +650,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

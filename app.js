@@ -376,23 +376,40 @@ $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
 /* ---------------- spiżarnia ---------------- */
 
-let miejsce = 'wszystko';     // która zakładka miejsca jest wybrana
+/* Trzy grupy zamiast osmiu miejsc.
+
+   Osiem zakladek na gorze bylo nie do ogarniecia jednym kciukiem, a
+   roznica miedzy "szafka" a "spizarnia" nikogo nie obchodzi, kiedy
+   szuka maki. Wiec: lodowka, zamrazarka, polki - a chemia osobno na
+   koncu, bo to nie jedzenie. */
+
+const GRUPY = [
+  { id:'lodowka',    nazwa:'Lodówka',     ikona:'❄️', kategorie:['lodowka','drzwi'] },
+  { id:'zamrazarka', nazwa:'Zamrażarka',  ikona:'🧊', kategorie:['zamrazarka'] },
+  { id:'polki',      nazwa:'Na półkach',  ikona:'🗄️', kategorie:['szafka','spizarnia','warzywa','inne'] },
+  { id:'chemia',     nazwa:'Chemia i dom',ikona:'🧴', kategorie:['chemia'] }
+];
+
+const grupaDla = (p) => (GRUPY.find(g => g.kategorie.includes(p.kategoria)) || GRUPY[2]).id;
+const pilny    = (p) => { const z = zostaloDni(p); return z !== null && z <= 3; };
+
+let miejsce = 'wszystko';     // która zakładka jest wybrana
 
 function rysujMiejsca(){
   const cel = $('#miejsca');
-  const ile = (k) => dane.produkty.filter(p => p.kategoria === k).length;
-  const pilne = dane.produkty.filter(p => { const z = zostaloDni(p); return z !== null && z <= 3; }).length;
+  const ile = (g) => dane.produkty.filter(p => grupaDla(p) === g).length;
+  const pilne = dane.produkty.filter(pilny).length;
 
   let html = '<button data-miejsce="wszystko"' + (miejsce === 'wszystko' ? ' class="akt"' : '') +
              '>Wszystko<span class="ile">' + dane.produkty.length + '</span></button>';
   if (pilne)
-    html += '<button data-miejsce="termin"' + (miejsce === 'termin' ? ' class="akt"' : '') +
-            '>Do zjedzenia<span class="ile">' + pilne + '</span></button>';
-  for (const k of KOLEJNOSC){
-    const n = ile(k);
+    html += '<button data-miejsce="termin"' + (miejsce === 'termin' ? ' class="akt pilne"' : ' class="pilne"') +
+            '>⏰ Do zjedzenia<span class="ile">' + pilne + '</span></button>';
+  for (const g of GRUPY){
+    const n = ile(g.id);
     if (!n) continue;
-    html += '<button data-miejsce="' + k + '"' + (miejsce === k ? ' class="akt"' : '') +
-            '>' + SKROTY[k] + '<span class="ile">' + n + '</span></button>';
+    html += '<button data-miejsce="' + g.id + '"' + (miejsce === g.id ? ' class="akt"' : '') +
+            '>' + g.ikona + ' ' + g.nazwa + '<span class="ile">' + n + '</span></button>';
   }
   cel.innerHTML = html;
 }
@@ -404,13 +421,51 @@ $('#miejsca').onclick = (e) => {
   rysujSpizarnie();
 };
 
+/* Jeden wiersz produktu - ten sam wyglad wszedzie. */
+function wierszProduktu(p, dopiszMiejsce){
+  const brak = konczySie(p);
+  const zostalo = zostaloDni(p);
+  let termin = '';
+  if (zostalo !== null){
+    if (zostalo < 0)        termin = '<span class="zn termin">PO TERMINIE</span>';
+    else if (zostalo === 0) termin = '<span class="zn termin">DZIŚ</span>';
+    else if (zostalo <= 3)  termin = '<span class="zn wkrotce">ZA ' + zostalo + (zostalo === 1 ? ' DZIEŃ' : ' DNI') + '</span>';
+  }
+  const zn = termin +
+    (p.dieta ? '<span class="zn ' + p.dieta + '">' + ETYKIETY[p.dieta] + '</span>' : '') +
+    (brak ? '<span class="zn konczy">KUPIĆ</span>' : '');
+
+  return '<div class="poz' + (brak ? ' brak' : '') + '">' +
+      '<div class="opis" data-edytuj="' + p.id + '">' +
+        '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
+        '<div class="pod">' +
+          (dopiszMiejsce ? '<b>' + bezpieczny(KATEGORIE[p.kategoria] || '') + '</b> · ' : '') +
+          'zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
+          (zostalo !== null && zostalo > 3
+             ? (zostalo > 60 ? ' · do ' + dataWaznosci(p) : ' · zjeść w ' + zostalo + ' dni')
+             : '') +
+          (zostalo !== null && zostalo < 0
+             ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
+        '</div>' +
+      '</div>' +
+      '<button class="koszyk' + (p.chce_kupic ? ' akt' : '') + '" data-koszyk="' + p.id + '"' +
+        ' aria-label="' + (p.chce_kupic ? 'usuń z listy zakupów' : 'dodaj do listy zakupów') + '"' +
+        ' title="' + (p.chce_kupic ? 'Jest na liście zakupów' : 'Dodaj do listy zakupów') + '">🛒</button>' +
+      '<div class="ilosc">' +
+        '<button data-mniej="' + p.id + '" aria-label="mniej">−</button>' +
+        '<span class="ile">' + ladnaIlosc(p.ilosc) + '</span>' +
+        '<button data-wiecej="' + p.id + '" aria-label="więcej">+</button>' +
+      '</div>' +
+    '</div>';
+}
+
 function rysujSpizarnie(){
   const szukane = ($('#szukajka').value || '').trim().toLowerCase();
   const wybrane = dane.produkty
     .filter(p => {
       if (miejsce === 'wszystko') return true;
-      if (miejsce === 'termin'){ const z = zostaloDni(p); return z !== null && z <= 3; }
-      return p.kategoria === miejsce;
+      if (miejsce === 'termin')   return pilny(p);
+      return grupaDla(p) === miejsce;
     })
     .filter(p => !szukane || p.nazwa.toLowerCase().includes(szukane));
   const cel = $('#spizarnia-lista');
@@ -428,48 +483,33 @@ function rysujSpizarnie(){
   if (!wybrane.length){ cel.innerHTML = '<div class="pusto">Nic takiego tu nie ma.</div>'; return; }
 
   let html = '';
-  for (const kat of KOLEJNOSC){
-    const grupa = wybrane.filter(p => p.kategoria === kat)
-                         .sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'));
-    if (!grupa.length) continue;
 
-    html += '<div class="sekcja"><h2>' + KATEGORIE[kat] + '</h2><div class="lista">';
-    for (const p of grupa){
-      const brak = konczySie(p);
-      const zostalo = zostaloDni(p);
-      let termin = '';
-      if (zostalo !== null){
-        if (zostalo < 0)       termin = '<span class="zn termin">PO TERMINIE</span>';
-        else if (zostalo === 0) termin = '<span class="zn termin">DZIŚ</span>';
-        else if (zostalo <= 3)  termin = '<span class="zn wkrotce">ZA ' + zostalo + (zostalo === 1 ? ' DZIEŃ' : ' DNI') + '</span>';
-      }
-      const zn =
-        termin +
-        (p.dieta ? '<span class="zn ' + p.dieta + '">' + ETYKIETY[p.dieta] + '</span>' : '') +
-        (brak ? '<span class="zn konczy">KUPIĆ</span>' : '');
-      html +=
-        '<div class="poz' + (brak ? ' brak' : '') + '">' +
-          '<div class="opis" data-edytuj="' + p.id + '">' +
-            '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
-            '<div class="pod">zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-              (zostalo !== null && zostalo > 3
-                 ? (zostalo > 60 ? ' · do ' + dataWaznosci(p) : ' · zjeść w ' + zostalo + ' dni')
-                 : '') +
-              (zostalo !== null && zostalo < 0 ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
-              '</div>' +
-          '</div>' +
-          '<button class="koszyk' + (p.chce_kupic ? ' akt' : '') + '" data-koszyk="' + p.id + '"' +
-            ' aria-label="' + (p.chce_kupic ? 'usuń z listy zakupów' : 'dodaj do listy zakupów') + '"' +
-            ' title="' + (p.chce_kupic ? 'Jest na liście zakupów' : 'Dodaj do listy zakupów') + '">🛒</button>' +
-          '<div class="ilosc">' +
-            '<button data-mniej="' + p.id + '" aria-label="mniej">−</button>' +
-            '<span class="ile">' + ladnaIlosc(p.ilosc) + '</span>' +
-            '<button data-wiecej="' + p.id + '" aria-label="więcej">+</button>' +
-          '</div>' +
-        '</div>';
-    }
-    html += '</div></div>';
+  /* Na gorze to, co trzeba zjesc najpierw - skadkolwiek, bo termin nie
+     pyta, w ktorej szufladzie cos lezy. */
+  if (miejsce === 'wszystko' && !szukane){
+    const pilne = dane.produkty.filter(pilny)
+                    .sort((a,b) => zostaloDni(a) - zostaloDni(b));
+    if (pilne.length)
+      html += '<div class="sekcja pilna"><h2>⏰ Zjedzcie najpierw</h2><div class="lista">' +
+              pilne.map(p => wierszProduktu(p, true)).join('') + '</div></div>';
   }
+
+  if (miejsce === 'termin'){
+    html += '<div class="sekcja pilna"><h2>⏰ Zjedzcie najpierw</h2><div class="lista">' +
+            wybrane.sort((a,b) => zostaloDni(a) - zostaloDni(b))
+                   .map(p => wierszProduktu(p, true)).join('') + '</div></div>';
+  } else {
+    for (const g of GRUPY){
+      const grupa = wybrane.filter(p => grupaDla(p) === g.id)
+                           .sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'));
+      if (!grupa.length) continue;
+      const kilkaMiejsc = new Set(grupa.map(p => p.kategoria)).size > 1;
+      html += '<div class="sekcja"><h2>' + g.ikona + ' ' + g.nazwa +
+              '<span class="licznik-grupy">' + grupa.length + '</span></h2><div class="lista">' +
+              grupa.map(p => wierszProduktu(p, kilkaMiejsc)).join('') + '</div></div>';
+    }
+  }
+
   cel.innerHTML = html;
   odswiezLicznik();
 }
