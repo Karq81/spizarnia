@@ -70,8 +70,22 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   font-size:17px;cursor:pointer;opacity:.6;align-self:center}
 .zdejmij:active{opacity:1}
 
-.przepisy-pory{display:flex;gap:6px;overflow-x:auto;margin:0 0 9px;padding-bottom:3px;
-  -webkit-overflow-scrolling:touch}
+.kafel-pory{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:var(--karta);border:1px solid var(--linia);border-radius:16px;
+  padding:15px 14px;margin-bottom:10px;font:inherit;color:var(--atrament);cursor:pointer}
+.kafel-pory:active{border-color:var(--zielen)}
+.kafel-ikona{font-size:30px;flex:none;line-height:1}
+.kafel-tresc{flex:1;min-width:0}
+.kafel-nazwa{display:block;font-size:19px;font-weight:700;line-height:1.2}
+.kafel-opis{display:block;font-size:13.5px;color:var(--szary);margin-top:3px;line-height:1.4}
+.kafel-ile{display:block;font-size:13px;color:var(--szary);margin-top:6px}
+.kafel-ile b{color:var(--zielen)}
+.kafel-strzalka{font-size:26px;color:var(--szary);flex:none;opacity:.6}
+.przepisy-naglowek{display:flex;align-items:center;gap:10px;margin:0 0 13px}
+.przepisy-naglowek>div{font-size:19px;font-weight:700}
+#przepisy-wstecz{min-height:40px;padding:0 12px;border:1.5px solid var(--linia);
+  background:var(--karta);color:var(--atrament);border-radius:11px;font:inherit;
+  font-size:14px;font-weight:700;cursor:pointer;flex:none}
 .przepisy-pory button{flex:none;min-height:42px;padding:0 13px;border:1.5px solid var(--linia);
   background:var(--karta);color:var(--atrament);border-radius:12px;font:inherit;font-size:14px;
   font-weight:700;cursor:pointer;white-space:nowrap}
@@ -552,13 +566,17 @@ ol.kroki li{margin-bottom:7px}
 
   <section class="widok" id="w-kuchnia">
     <div class="notka">
-      <b>Co ugotować z tego, co macie</b><br>
-      Lekkostrawne obiady bez smażenia. Pokazuję wszystkie — spiżarnia dopiero się zapełnia,
-      więc „nie wpisane” nie znaczy, że tego nie macie w domu.
+      <b>Co ugotować?</b><br>
+      Wybierz porę dnia. Lekkostrawnie i bez smażenia — przy każdym przepisie widać,
+      czy macie składniki. Spiżarnia dopiero się zapełnia, więc „nie wpisane” nie znaczy,
+      że tego nie macie w domu.
     </div>
-    <div class="przepisy-pory" id="przepisy-pory"></div>
-    <div class="przepisy-filtry" id="przepisy-filtry"></div>
-    <div id="przepisy-lista"></div>
+    <div id="przepisy-wybor"></div>
+    <div id="przepisy-widok" style="display:none">
+      <div class="przepisy-naglowek" id="przepisy-naglowek"></div>
+      <div class="przepisy-filtry" id="przepisy-filtry"></div>
+      <div id="przepisy-lista"></div>
+    </div>
     <div class="notka drobne">
       Zwykłe przepisy ułożone według zasad z zakładki Dieta — to nie jest porada lekarska.
       Ilości na 2 porcje, orientacyjne.
@@ -854,6 +872,6 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

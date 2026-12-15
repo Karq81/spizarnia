@@ -404,7 +404,8 @@ function pokaz(nazwa){
   if (nazwa === 'zakupy')    rysujZakupy();
   if (nazwa === 'spizarnia') rysujSpizarnie();
   if (nazwa === 'jutro')     rysujPosilki();
-  if (nazwa === 'kuchnia')   wczytajPrzepisy().then(rysujPrzepisy);
+  if (nazwa === 'kuchnia'){ poraAkt = null; otwartyPrzepis = null;
+                            wczytajPrzepisy().then(rysujPrzepisy); }
 }
 $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
@@ -2743,13 +2744,14 @@ document.addEventListener('visibilitychange', () => {
 
 let PRZEPISY = [];
 const PORY = [
-  { id:'wszystko',  nazwa:'Wszystko',  ikona:'' },
-  { id:'sniadanie', nazwa:'Śniadanie', ikona:'🌅' },
-  { id:'obiad',     nazwa:'Obiad',     ikona:'🍲' },
-  { id:'kolacja',   nazwa:'Kolacja',   ikona:'🌙' },
-  { id:'deser',     nazwa:'Deser',     ikona:'🍎' }
+  { id:'sniadanie', nazwa:'Śniadanie', ikona:'🌅', opis:'Lekko i szybko, zanim wyjdziecie' },
+  { id:'obiad',     nazwa:'Obiad',     ikona:'🍲', opis:'Gotowane, duszone, pieczone — bez smażenia' },
+  { id:'kolacja',   nazwa:'Kolacja',   ikona:'🌙', opis:'Coś lekkiego na wieczór' },
+  { id:'deser',     nazwa:'Deser',     ikona:'🍎', opis:'Bez tłuszczu i bez cukru' }
 ];
-let poraAkt = 'wszystko';
+/* null = ekran wyboru pory. Po wejsciu w Kuchnie nikt nie chce patrzec
+   na dwadziescia przepisow naraz - najpierw mowi sie, co to za posilek. */
+let poraAkt = null;
 let tylkoWykonalne = false;
 let otwartyPrzepis = null;
 
@@ -2775,22 +2777,43 @@ function ocenPrzepis(pr){
 }
 
 function rysujPrzepisy(){
-  const wPorze = (pr) => poraAkt === 'wszystko' || (pr.pora || []).includes(poraAkt);
+  /* ---- ekran wyboru pory ---- */
+  if (!poraAkt){
+    $('#przepisy-wybor').style.display = '';
+    $('#przepisy-widok').style.display = 'none';
 
-  const lista = PRZEPISY.filter(wPorze)
+    $('#przepisy-wybor').innerHTML = PORY.map(p => {
+      const w = PRZEPISY.filter(x => (x.pora || []).includes(p.id));
+      const gotowe = w.filter(x => !ocenPrzepis(x).length).length;
+      return '<button class="kafel-pory" data-pora="' + p.id + '">' +
+        '<span class="kafel-ikona">' + p.ikona + '</span>' +
+        '<span class="kafel-tresc">' +
+          '<span class="kafel-nazwa">' + p.nazwa + '</span>' +
+          '<span class="kafel-opis">' + bezpieczny(p.opis) + '</span>' +
+          '<span class="kafel-ile">' + w.length + ' ' + odmianaPrzepis(w.length) +
+            (gotowe ? ' · <b>' + gotowe + ' z tego, co macie</b>' : '') + '</span>' +
+        '</span>' +
+        '<span class="kafel-strzalka">›</span>' +
+      '</button>';
+    }).join('');
+    return;
+  }
+
+  /* ---- lista przepisow wybranej pory ---- */
+  $('#przepisy-wybor').style.display = 'none';
+  $('#przepisy-widok').style.display = '';
+
+  const pora = PORY.find(p => p.id === poraAkt) || { nazwa:'Przepisy', ikona:'' };
+  const lista = PRZEPISY.filter(pr => (pr.pora || []).includes(poraAkt))
     .map(pr => ({ pr, brak: ocenPrzepis(pr) }))
     .sort((a,b) => a.brak.length - b.brak.length || a.pr.czas - b.pr.czas);
 
   const gotowe = lista.filter(x => !x.brak.length).length;
   const widoczne = tylkoWykonalne ? lista.filter(x => !x.brak.length) : lista;
 
-  $('#przepisy-pory').innerHTML = PORY.map(p => {
-    const ile = p.id === 'wszystko'
-      ? PRZEPISY.length
-      : PRZEPISY.filter(x => (x.pora || []).includes(p.id)).length;
-    return '<button data-pora="' + p.id + '"' + (p.id === poraAkt ? ' class="akt"' : '') + '>' +
-      (p.ikona ? p.ikona + ' ' : '') + p.nazwa + '<span>' + ile + '</span></button>';
-  }).join('');
+  $('#przepisy-naglowek').innerHTML =
+    '<button id="przepisy-wstecz">‹ Pory dnia</button>' +
+    '<div>' + pora.ikona + ' ' + pora.nazwa + '</div>';
 
   $('#przepisy-filtry').innerHTML =
     '<button data-wykonalne="0"' + (!tylkoWykonalne ? ' class="akt"' : '') +
@@ -2800,19 +2823,19 @@ function rysujPrzepisy(){
 
   if (!widoczne.length){
     $('#przepisy-lista').innerHTML =
-      '<div class="pusto">Nic tu nie pasuje. Przełącz na „Pokaż wszystkie”.</div>';
+      '<div class="pusto">Z tego, co macie wpisane, nic tu nie wychodzi.<br>' +
+      'Przełącz na „Pokaż wszystkie” — brakujące składniki może i macie w domu, ' +
+      'tylko nie ma ich jeszcze w spiżarni.</div>';
     return;
   }
 
   $('#przepisy-lista').innerHTML = widoczne.map(({pr, brak}) => {
     const otwarty = otwartyPrzepis === pr.nazwa;
     const inne = (pr.pora || []).filter(x => x !== poraAkt);
-    const znaczki = poraAkt === 'wszystko'
-      ? (pr.pora || []).map(x => '<span class="pora-zn">' +
-          (PORY.find(p => p.id === x) || {nazwa:x}).nazwa + '</span>').join('')
-      : (inne.length ? '<span class="pora-zn">też na: ' +
-          inne.map(x => (PORY.find(p => p.id === x) || {nazwa:x}).nazwa.toLowerCase()).join(', ') +
-          '</span>' : '');
+    const znaczki = inne.length
+      ? '<span class="pora-zn">też na: ' +
+        inne.map(x => (PORY.find(p => p.id === x) || {nazwa:x}).nazwa.toLowerCase()).join(', ') +
+        '</span>' : '';
 
     return '<div class="przepis' + (otwarty ? ' otwarty' : '') + '">' +
       '<button class="przepis-glowa" data-przepis="' + bezpieczny(pr.nazwa) + '">' +
@@ -2827,6 +2850,9 @@ function rysujPrzepisy(){
     '</div>';
   }).join('');
 }
+
+const odmianaPrzepis = (n) =>
+  n === 1 ? 'przepis' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'przepisy' : 'przepisów';
 
 function rozwinPrzepis(pr, brak){
   const skladniki = pr.skladniki.map(s => {
@@ -2854,12 +2880,22 @@ function rozwinPrzepis(pr, brak){
     '</div>';
 }
 
-$('#przepisy-pory').onclick = (e) => {
+$('#przepisy-wybor').onclick = (e) => {
   const b = e.target.closest('[data-pora]');
   if (!b) return;
   poraAkt = b.dataset.pora;
   otwartyPrzepis = null;
+  tylkoWykonalne = false;
   rysujPrzepisy();
+  window.scrollTo(0, 0);
+};
+
+$('#przepisy-naglowek').onclick = (e) => {
+  if (!e.target.closest('#przepisy-wstecz')) return;
+  poraAkt = null;
+  otwartyPrzepis = null;
+  rysujPrzepisy();
+  window.scrollTo(0, 0);
 };
 
 $('#przepisy-filtry').onclick = (e) => {
