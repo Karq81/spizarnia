@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 11;
+const WERSJA_DANYCH = 12;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3660,6 +3660,71 @@ $('#plik-zdjecie').onchange = async (e) => {
   }
 };
 
+/* ======================================================================
+   WYCENA POSILKU BEZ PYTANIA NIKOGO
+
+   Dwa zrodla, oba juz w aplikacji:
+   1. przepis z Kuchni - znamy skladniki co do grama i wiemy, jaka czesc
+      garnka trafia na czyj talerz;
+   2. wpisany albo podyktowany opis - ten sam rozpoznawacz tekstu, co przy
+      "powiedz, co mamy", plus tabela wartosci z produktow w spizarni.
+
+   Zdjecie zostaje nieocenione. Zgadywanie kalorii z fotografii bylo by
+   udawaniem wiedzy, ktorej aplikacja nie ma.
+   ====================================================================== */
+function wycenPosilek(nazwaPrzepisu, opis, kto){
+  const pozycje = [];
+
+  if (nazwaPrzepisu){
+    const pr = (PRZEPISY || []).find(x => x.nazwa === nazwaPrzepisu);
+    if (pr){
+      const mnoznik = ileOsob / (pr.porcje || BAZA_PORCJI);
+      const t = talerze().find(x => x.kto === kto);
+      const udzial = t ? t.udzial : 1 / Math.max(1, ileOsob);
+
+      for (const s of pr.skladniki){
+        const txt = String(s.ile || '');
+        /* Gramatura stoi na poczatku ("400 g") albo w nawiasie po mierze
+           domowej ("1 szt. (55 g)"). */
+        const m = txt.match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i)
+               || txt.match(/\((\d+(?:[.,]\d+)?)\s*(g|ml)\)/i);
+        if (!m) continue;
+        const gramy = Number(m[1].replace(',', '.')) * mnoznik * udzial;
+
+        const p = dopasujProdukt(s.nazwa);
+        if (!p){ pozycje.push({ nazwa: s.nazwa, ilosc: Math.round(gramy) }); continue; }
+
+        /* Produkt liczony na sztuki ("Jajka - 10 szt.") trzeba przeliczyc
+           z gramow na sztuki, inaczej 30 g jajka liczy sie jak 30 jajek
+           i obiad wychodzi na 2700 kcal. Waga jednej sztuki bierze sie
+           z samego przepisu: "1 szt. (55 g)" to 55 g za sztuke. */
+        let ilosc = Math.round(gramy);
+        if (!naWage(p)){
+          const szt = txt.match(/^(\d+(?:[.,]\d+)?)\s*(szt|kromk|zabek|ząbek|plaster|plastry|puszk)/i);
+          const naSztuke = szt ? Number(m[1].replace(',', '.')) / Number(szt[1].replace(',', '.')) : null;
+          if (!naSztuke) continue;
+          ilosc = Math.round((gramy / naSztuke) * 100) / 100;
+        }
+        pozycje.push({ nazwa: p.nazwa, id: p.id, ilosc });
+      }
+    }
+  }
+
+  if (!pozycje.length && opis){
+    for (const z of rozpoznajTekst(opis)){
+      if (!z.produkt || !z.ilosc) continue;
+      pozycje.push({ nazwa: z.produkt.nazwa, id: z.produkt.id, ilosc: z.ilosc });
+    }
+  }
+
+  if (!pozycje.length) return null;
+  const m = sumaWartosci(pozycje);
+  if (!m.kcal) return null;
+  return { pozycje, brakuje: m.brakuje,
+           makro: { kcal: m.kcal, bialko: m.bialko,
+                    tluszcz: m.tluszcz, wegle: m.wegle } };
+}
+
 $('#cz-zapisz').onclick = async () => {
   stopMikrofon();
   const opis = $('#cz-opis').value.trim();
@@ -3678,11 +3743,16 @@ $('#cz-zapisz').onclick = async () => {
       if (wynik.error) throw wynik.error;
     }
 
-    /* Kalorii nie zgadujemy - wpis czeka na wycene i dopiero wtedy
-       liczy sie do dnia. */
+    /* Co da sie policzyc, liczymy od razu. Zgadujemy tylko tam, gdzie
+       naprawde nie ma z czego - czyli przy samym zdjeciu. */
+    const policzone = wycenPosilek(czPrzepis, opis, czKto);
     const w = { id: nowyId(), nazwa: czPrzepis || czPora, pora: czPora,
                 zestaw: null, osoba: czKto, zrobione: true, dzien: wybranyDzien,
                 zdjecie: sciezka, opis: (opis && opis !== czPrzepis) ? opis : null };
+    /* Wartosci ida prosto na wpis, tymi samymi polami, co posilek wpisany
+       recznie - dzieki temu licza sie do dnia, do wykresu i do historii
+       bez zadnej osobnej sciezki. */
+    if (policzone) Object.assign(w, policzone.makro);
     dane.naJutro = (dane.naJutro || []).concat([w]);
     dopiszDoKolejki('zapisz', 'na_jutro', w);
     zapiszCache();
@@ -3841,22 +3911,69 @@ function ladnaMiara(n, jednostka){
 /* Skalowanie opisu ilosci. Gdy da sie odczytac liczbe - mnozymy ja.
    Gdy nie ("peczek", "kilka galazek") - dopisujemy mnoznik zamiast
    zmyslac gramature, ktorej w przepisie nie ma. */
+/* Polska odmiana miar: 1 lyzka, 2-4 lyzki, 5+ lyzek.
+   Bez tego porcja dla czterech osob pisze "6 lyzki", co wyglada na blad. */
+const ODMIANA_MIAR = {
+  'łyżka': ['łyżka','łyżki','łyżek'],   'łyżki': ['łyżka','łyżki','łyżek'],
+  'łyżek': ['łyżka','łyżki','łyżek'],
+  'łyżeczka': ['łyżeczka','łyżeczki','łyżeczek'],
+  'łyżeczki': ['łyżeczka','łyżeczki','łyżeczek'],
+  'kromka': ['kromka','kromki','kromek'], 'kromki': ['kromka','kromki','kromek'],
+  'ząbek': ['ząbek','ząbki','ząbków'],    'ząbki': ['ząbek','ząbki','ząbków'],
+  'plaster': ['plaster','plastry','plastrów'],
+  'plastry': ['plaster','plastry','plastrów'],
+  'główka': ['główka','główki','główek'], 'główki': ['główka','główki','główek'],
+  'łodyga': ['łodyga','łodygi','łodyg'],  'łodygi': ['łodyga','łodygi','łodyg'],
+  'pęczek': ['pęczek','pęczki','pęczków'],'pęczki': ['pęczek','pęczki','pęczków'],
+  'garść': ['garść','garście','garści'],  'garście': ['garść','garście','garści'],
+  'puszka': ['puszka','puszki','puszek'], 'puszki': ['puszka','puszki','puszek'],
+  'gałązka': ['gałązka','gałązki','gałązek'],
+  'gałązek': ['gałązka','gałązki','gałązek']
+};
+function odmien(n, slowo){
+  const f = ODMIANA_MIAR[String(slowo).toLowerCase()];
+  if (!f) return slowo;
+  if (Math.abs(n - 1) < 0.01) return f[0];
+  const c = Math.round(n), d = c % 10, s = c % 100;
+  if (d >= 2 && d <= 4 && !(s >= 12 && s <= 14)) return f[1];
+  return f[2];
+}
+
 function skalujIlosc(tekst, mnoznik){
   const t = String(tekst || '').trim();
   if (mnoznik === 1) return t;
 
-  const m = t.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+  /* Waga w nawiasie jest tym, co naprawde sie wazy - musi urosnac
+     razem z liczba sztuk, inaczej "2 szt. (55 g)" klamie. */
+  let glowna = t, nawias = '';
+  const mn = t.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(g|ml)\)\s*$/i);
+  if (mn){
+    glowna = mn[1].trim();
+    nawias = ' (' + ladnaMiara(Number(mn[2].replace(',', '.')) * mnoznik, mn[3])
+           + ' ' + mn[3].toLowerCase() + ')';
+  }
+
+  const m = glowna.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
   if (m){
     const n = Number(m[1].replace(',', '.')) * mnoznik;
     const reszta = m[2].trim();
     const jed = (reszta.match(/^(g|ml)\b/i) || [])[1] || '';
-    return ladnaMiara(n, jed) + (reszta ? ' ' + reszta : '');
+    if (jed) return ladnaMiara(n, jed) + (reszta ? ' ' + reszta : '') + nawias;
+    const pierwsze = (reszta.match(/^\S+/) || [''])[0];
+    const odmienione = odmien(n, pierwsze);
+    const ogon = odmienione === pierwsze ? reszta
+               : (odmienione + reszta.slice(pierwsze.length));
+    return ladnaMiara(n, '') + (ogon ? ' ' + ogon : '') + nawias;
   }
 
-  if (/^pół\b/i.test(t)){
-    const reszta = t.replace(/^pół\s*/i, '');
-    return ladnaMiara(0.5 * mnoznik, '') + (reszta ? ' ' + reszta : '');
+  if (/^pół/i.test(glowna)){
+    const reszta = glowna.replace(/^pół\s*/i, '').trim();
+    const jedn = reszta ? ' ' + reszta : ' szt.';
+    return ladnaMiara(0.5 * mnoznik, '') + jedn + nawias;
   }
+
+  /* "kilka galazek" nie da sie pomnozyc, ale waga obok juz tak. */
+  if (nawias) return glowna + nawias;
 
   const krotnosc = Math.round(mnoznik * 2) / 2;
   return t + ' ×' + String(krotnosc).replace('.', ',');
@@ -3908,7 +4025,12 @@ const mnoznikGotowania = (nazwa) => {
 function naTalerze(pr, mnoznik){
   const wazone = [], doSmaku = [];
   for (const s of pr.skladniki){
-    const m = String(s.ile || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
+    /* Waga stoi albo na poczatku ("400 g"), albo w nawiasie po miarze
+       domowej ("3 lyzki (30 g)"). Pominiecie nawiasu gubilo jajka
+       i platki, wiec rozpiska na talerz wychodzila lzejsza niz obiad. */
+    const txt = String(s.ile || '').trim();
+    const m = txt.match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i)
+           || txt.match(/\((\d+(?:[.,]\d+)?)\s*(g|ml)\)\s*$/i);
     if (m){
       const surowe = Number(m[1].replace(',', '.')) * mnoznik;
       wazone.push({ nazwa: s.nazwa, surowe,

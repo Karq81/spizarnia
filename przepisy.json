@@ -12,7 +12,7 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -20,11 +20,11 @@
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     }
    ],
    "kroki": [
@@ -54,15 +54,15 @@
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     },
     {
      "nazwa": "Rzodkiewki",
-     "ile": "pęczek"
+     "ile": "pęczek (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     }
    ],
    "kroki": [
@@ -84,19 +84,19 @@
    "skladniki": [
     {
      "nazwa": "Jajka",
-     "ile": "4 szt."
+     "ile": "4 szt. (220 g)"
     },
     {
      "nazwa": "Pak choi",
-     "ile": "2 główki"
+     "ile": "2 główki (300 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Mleko",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (45 g)"
     }
    ],
    "kroki": [
@@ -118,7 +118,7 @@
    "skladniki": [
     {
      "nazwa": "Bakłażan",
-     "ile": "1 duży"
+     "ile": "1 duży (350 g)"
     },
     {
      "nazwa": "Mięso mielone",
@@ -126,15 +126,15 @@
     },
     {
      "nazwa": "Papryka czerwona",
-     "ile": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Ser w plastrach",
-     "ile": "2 plastry"
+     "ile": "2 plastry (40 g)"
     }
    ],
    "kroki": [
@@ -159,15 +159,15 @@
     },
     {
      "nazwa": "Seler naciowy",
-     "ile": "3 łodygi"
+     "ile": "3 łodygi (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Koper",
-     "ile": "kilka gałązek"
+     "ile": "kilka gałązek (10 g)"
     }
    ],
    "kroki": [
@@ -188,23 +188,23 @@
    "skladniki": [
     {
      "nazwa": "Tuńczyk w puszce",
-     "ile": "1 puszka"
+     "ile": "1 puszka (150 g)"
     },
     {
      "nazwa": "Rzodkiewki",
-     "ile": "pęczek"
+     "ile": "pęczek (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Skyr",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (60 g)"
     },
     {
      "nazwa": "Cytryna",
-     "ile": "pół"
+     "ile": "pół (50 g)"
     }
    ],
    "kroki": [
@@ -225,7 +225,7 @@
    "skladniki": [
     {
      "nazwa": "Jajka",
-     "ile": "4 szt."
+     "ile": "4 szt. (220 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -233,11 +233,11 @@
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     },
     {
      "nazwa": "Skyr",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (60 g)"
     }
    ],
    "kroki": [
@@ -259,11 +259,11 @@
    "skladniki": [
     {
      "nazwa": "Pak choi",
-     "ile": "3 główki"
+     "ile": "3 główki (450 g)"
     },
     {
      "nazwa": "Czosnek",
-     "ile": "1 ząbek"
+     "ile": "1 ząbek (5 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -271,7 +271,7 @@
     },
     {
      "nazwa": "Sos sojowy",
-     "ile": "łyżka"
+     "ile": "łyżka (12 g)"
     }
    ],
    "kroki": [
@@ -296,11 +296,11 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -325,7 +325,7 @@
    "skladniki": [
     {
      "nazwa": "Papryka czerwona",
-     "ile": "2 szt."
+     "ile": "2 szt. (300 g)"
     },
     {
      "nazwa": "Mięso mielone",
@@ -333,11 +333,11 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     }
    ],
    "kroki": [
@@ -358,7 +358,7 @@
    "skladniki": [
     {
      "nazwa": "Koper",
-     "ile": "2 pęczki"
+     "ile": "2 pęczki (60 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -366,11 +366,11 @@
     },
     {
      "nazwa": "Skyr",
-     "ile": "4 łyżki"
+     "ile": "4 łyżki (80 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     }
    ],
    "kroki": [
@@ -399,15 +399,15 @@
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     },
     {
      "nazwa": "Cytryna",
-     "ile": "pół"
+     "ile": "pół (50 g)"
     },
     {
      "nazwa": "Skyr",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (60 g)"
     }
    ],
    "kroki": [
@@ -437,11 +437,11 @@
     },
     {
      "nazwa": "Jabłka",
-     "ile": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Banany",
-     "ile": "pół"
+     "ile": "pół (60 g)"
     }
    ],
    "kroki": [
@@ -462,11 +462,11 @@
    "skladniki": [
     {
      "nazwa": "Jabłka",
-     "ile": "4 szt."
+     "ile": "4 szt. (600 g)"
     },
     {
      "nazwa": "Płatki owsiane",
-     "ile": "4 łyżki"
+     "ile": "4 łyżki (40 g)"
     }
    ],
    "kroki": [
@@ -495,15 +495,15 @@
     },
     {
      "nazwa": "Rzodkiewki",
-     "ile": "pęczek"
+     "ile": "pęczek (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     }
    ],
    "kroki": [
@@ -524,11 +524,11 @@
    "skladniki": [
     {
      "nazwa": "Seler naciowy",
-     "ile": "4 łodygi"
+     "ile": "4 łodygi (200 g)"
     },
     {
      "nazwa": "Papryka czerwona",
-     "ile": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -536,18 +536,20 @@
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Koper",
-     "ile": "kilka gałązek"
+     "ile": "kilka gałązek (10 g)"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Wszystkie warzywa pokrój w kostkę.",
     "Zalej wodą, gotuj 25 minut.",
     "Dopraw solą, pieprzem, szczyptą majeranku.",
-    "Posyp koperkiem przed podaniem."
+    "Posyp koperkiem przed podaniem.",
+    "Na koniec posyp: dymka."
    ],
    "pora": [
     "obiad"
@@ -565,15 +567,15 @@
     },
     {
      "nazwa": "Rzodkiewki",
-     "ile": "pęczek"
+     "ile": "pęczek (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Koper",
-     "ile": "kilka gałązek"
+     "ile": "kilka gałązek (10 g)"
     }
    ],
    "kroki": [
@@ -602,15 +604,15 @@
     },
     {
      "nazwa": "Ser w plastrach",
-     "ile": "3 plastry"
+     "ile": "3 plastry (60 g)"
     },
     {
      "nazwa": "Koper",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     },
     {
      "nazwa": "Czosnek",
-     "ile": "1 ząbek"
+     "ile": "1 ząbek (5 g)"
     }
    ],
    "kroki": [
@@ -634,15 +636,15 @@
    "skladniki": [
     {
      "nazwa": "Ryż na mleku",
-     "ile": "1 opak."
+     "ile": "1 opak. (500 g)"
     },
     {
      "nazwa": "Jabłka",
-     "ile": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Płatki owsiane",
-     "ile": "łyżka"
+     "ile": "łyżka (10 g)"
     }
    ],
    "kroki": [
@@ -667,15 +669,15 @@
     },
     {
      "nazwa": "Rzodkiewki",
-     "ile": "pęczek"
+     "ile": "pęczek (150 g)"
     },
     {
      "nazwa": "Dymka",
-     "ile": "1 szt."
+     "ile": "1 szt. (15 g)"
     },
     {
      "nazwa": "Pieczywo",
-     "ile": "4 kromki"
+     "ile": "4 kromki (160 g)"
     }
    ],
    "kroki": [
@@ -696,7 +698,7 @@
    "skladniki": [
     {
      "nazwa": "Papryka czerwona",
-     "ile": "3 szt."
+     "ile": "3 szt. (450 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -704,11 +706,11 @@
     },
     {
      "nazwa": "Czosnek",
-     "ile": "1 ząbek"
+     "ile": "1 ząbek (5 g)"
     },
     {
      "nazwa": "Skyr",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (60 g)"
     }
    ],
    "kroki": [
@@ -746,11 +748,11 @@
     },
     {
      "nazwa": "Cebula",
-     "ile": "1 szt."
+     "ile": "1 szt. (100 g)"
     },
     {
      "nazwa": "Oliwa z oliwek",
-     "ile": "2 łyżki"
+     "ile": "2 łyżki (20 g)"
     }
    ],
    "kroki": [
@@ -777,19 +779,19 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "2 szt."
+     "ile": "2 szt. (110 g)"
     },
     {
      "nazwa": "Cebula",
-     "ile": "1 szt."
+     "ile": "1 szt. (100 g)"
     },
     {
      "nazwa": "Mąka",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (30 g)"
     },
     {
      "nazwa": "Olej",
-     "ile": "do smażenia"
+     "ile": "2 łyżki (20 g)"
     },
     {
      "nazwa": "Śmietana",
@@ -831,11 +833,11 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "2 szt."
+     "ile": "2 szt. (110 g)"
     },
     {
      "nazwa": "Cebula",
-     "ile": "1 szt."
+     "ile": "1 szt. (100 g)"
     }
    ],
    "kroki": [
@@ -858,7 +860,7 @@
    "skladniki": [
     {
      "nazwa": "Jajka",
-     "ile": "6 szt."
+     "ile": "6 szt. (330 g)"
     },
     {
      "nazwa": "Boczek w plastrach",
@@ -866,11 +868,11 @@
     },
     {
      "nazwa": "Bagietka czosnkowa",
-     "ile": "1 szt."
+     "ile": "1 szt. (250 g)"
     },
     {
      "nazwa": "Szczypiorek",
-     "ile": "pęczek"
+     "ile": "pęczek (30 g)"
     }
    ],
    "kroki": [
@@ -896,7 +898,7 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Bułka tarta",
@@ -904,7 +906,7 @@
     },
     {
      "nazwa": "Cebula",
-     "ile": "1 szt."
+     "ile": "1 szt. (100 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -912,7 +914,7 @@
     },
     {
      "nazwa": "Olej",
-     "ile": "do smażenia"
+     "ile": "2 łyżki (20 g)"
     }
    ],
    "kroki": [
@@ -935,7 +937,7 @@
    "skladniki": [
     {
      "nazwa": "Bagietka czosnkowa",
-     "ile": "2 szt."
+     "ile": "2 szt. (500 g)"
     },
     {
      "nazwa": "Ser żółty",
@@ -951,11 +953,11 @@
     },
     {
      "nazwa": "Majonez",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (45 g)"
     },
     {
      "nazwa": "Ketchup",
-     "ile": "3 łyżki"
+     "ile": "3 łyżki (45 g)"
     }
    ],
    "kroki": [
@@ -987,7 +989,7 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "2 szt."
+     "ile": "2 szt. (110 g)"
     },
     {
      "nazwa": "Twaróg",
@@ -995,11 +997,11 @@
     },
     {
      "nazwa": "Dżem",
-     "ile": "6 łyżek"
+     "ile": "6 łyżek (120 g)"
     },
     {
      "nazwa": "Masło",
-     "ile": "do smażenia"
+     "ile": "2 łyżki (20 g)"
     }
    ],
    "kroki": [
@@ -1022,11 +1024,11 @@
    "skladniki": [
     {
      "nazwa": "Kiełbaski białe",
-     "ile": "6 szt."
+     "ile": "6 szt. (420 g)"
     },
     {
      "nazwa": "Cebula",
-     "ile": "2 szt."
+     "ile": "2 szt. (200 g)"
     },
     {
      "nazwa": "Ziemniaki",
@@ -1034,7 +1036,7 @@
     },
     {
      "nazwa": "Musztarda",
-     "ile": "do podania"
+     "ile": "2 łyżki (20 g)"
     }
    ],
    "kroki": [
@@ -1064,7 +1066,7 @@
     },
     {
      "nazwa": "Jajka",
-     "ile": "4 szt."
+     "ile": "4 szt. (220 g)"
     },
     {
      "nazwa": "Ogórki konserwowe",
@@ -1076,7 +1078,7 @@
     },
     {
      "nazwa": "Musztarda",
-     "ile": "1 łyżka"
+     "ile": "1 łyżka (12 g)"
     }
    ],
    "kroki": [
@@ -1118,7 +1120,7 @@
     },
     {
      "nazwa": "Masło",
-     "ile": "1 łyżka"
+     "ile": "1 łyżka (15 g)"
     }
    ],
    "kroki": [
@@ -1135,28 +1137,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Pierś z indyka to jedno z najchudszych mięs — duszona na wodzie nie wymaga tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Cukinia",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (300 g)"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     }
    ],
    "kroki": [
@@ -1172,27 +1174,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "50 min",
+   "czas": 50,
    "czemu": "Rękaw trzyma wilgoć, więc mięso nie wysycha bez dodatku tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "700 g"
+     "ile": "700 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Indyka natrzyj solą i majerankiem, włóż do rękawa z warzywami.",
     "Piecz 45 minut w 180°C.",
     "Rękaw rozetnij na ostatnie 5 minut, żeby wierzch się zarumienił."
@@ -1204,31 +1207,32 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "25 min",
+   "czas": 25,
    "czemu": "Airfryer daje chrupkość bez smażenia w tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Jajka",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Płatki owsiane",
-     "ilosc": "3 łyżki"
+     "ile": "3 łyżki (30 g)"
     },
     {
      "nazwa": "Szczypiorek",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Indyka zmiel lub drobno posiekaj.",
     "Wymieszaj z jajkiem, płatkami i szczypiorkiem, dopraw.",
     "Uformuj kotleciki, piecz 15 minut w 180°C, w połowie obróć."
@@ -1240,28 +1244,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Lekki rosół bez tłustego mięsa — dobrze siedzi przy woreczku.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "300 g"
+     "ile": "300 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Seler",
-     "ilosc": "kawałek"
+     "ile": "kawałek (100 g)"
     },
     {
      "nazwa": "Makaron",
-     "ilosc": "150 g"
+     "ile": "150 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
@@ -1277,28 +1281,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "30 min",
+   "czas": 30,
    "czemu": "Jedna patelnia, chude mięso i ryż — sycące bez ciężkości.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Ryż",
-     "ilosc": "200 g"
+     "ile": "200 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (70 g)"
     },
     {
      "nazwa": "Cukinia",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (300 g)"
     },
     {
      "nazwa": "Szczypiorek",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
@@ -1314,34 +1318,35 @@
     "kolacja"
    ],
    "lekki": true,
-   "czas": "15 min",
+   "czas": 15,
    "czemu": "Lekka kolacja z białkiem — nie obciąża na noc.",
    "skladniki": [
     {
      "nazwa": "Pierś z indyka",
-     "ilosc": "200 g"
+     "ile": "200 g"
     },
     {
      "nazwa": "Sałata",
-     "ilosc": "kilka liści"
+     "ile": "kilka liści (1 g)"
     },
     {
      "nazwa": "Ogórek",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (200 g)"
     },
     {
      "nazwa": "Pomidory",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (240 g)"
     },
     {
      "nazwa": "Chleb pełnoziarnisty",
-     "ilosc": "2 kromki"
+     "ile": "2 kromki (80 g)"
     }
    ],
    "kroki": [
     "Indyka ugotuj lub upiecz, ostudź, pokrój w paski.",
     "Warzywa pokrój, wymieszaj z mięsem.",
-    "Skrop cytryną. Podaj z chlebem."
+    "Skrop cytryną. Podaj z chlebem.",
+    "Dodaj też: sałata, ogórek, pomidory."
    ]
   },
   {
@@ -1350,24 +1355,24 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "30 min",
+   "czas": 30,
    "czemu": "Pierś duszona na wodzie — chude mięso bez kropli tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Pierś z kurczaka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
@@ -1382,27 +1387,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "45 min",
+   "czas": 45,
    "czemu": "Pieczenie bez tłuszczu — warzywa puszczają sok i mięso nie wysycha.",
    "skladniki": [
     {
      "nazwa": "Pierś z kurczaka",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Cukinia",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (300 g)"
     },
     {
      "nazwa": "Papryka",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "700 g"
+     "ile": "700 g"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Mięso i warzywa ułóż w naczyniu, dopraw ziołami.",
     "Podlej pół szklanki wody, przykryj folią.",
     "Piecz 35 minut w 180°C, odkryj na ostatnie 10."
@@ -1414,30 +1420,31 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "25 min",
+   "czas": 25,
    "czemu": "Chrupiący wierzch bez smażenia.",
    "skladniki": [
     {
      "nazwa": "Pierś z kurczaka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Ryż",
-     "ilosc": "200 g"
+     "ile": "200 g"
     },
     {
      "nazwa": "Ogórek",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (200 g)"
     },
     {
      "nazwa": "Szczypiorek",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
     "Kurczaka pokrój w paski, dopraw papryką słodką.",
     "Piecz 15 minut w 190°C, w połowie przemieszaj.",
-    "Podaj z ryżem i surówką z ogórka."
+    "Podaj z ryżem i surówką z ogórka.",
+    "Na koniec posyp: szczypiorek."
    ]
   },
   {
@@ -1446,28 +1453,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "60 min",
+   "czas": 60,
    "czemu": "Lekki wywar bez tłustego mięsa.",
    "skladniki": [
     {
      "nazwa": "Pierś z kurczaka",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Seler",
-     "ilosc": "kawałek"
+     "ile": "kawałek (100 g)"
     },
     {
      "nazwa": "Makaron",
-     "ilosc": "150 g"
+     "ile": "150 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
@@ -1482,24 +1489,24 @@
     "obiad"
    ],
    "lekki": false,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Dla reszty rodziny — sycące, ale ciężkie przez śmietanę.",
    "skladniki": [
     {
      "nazwa": "Pierś z kurczaka",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Pieczarki",
-     "ilosc": "300 g"
+     "ile": "300 g"
     },
     {
      "nazwa": "Śmietana",
-     "ilosc": "200 ml"
+     "ile": "200 ml"
     },
     {
      "nazwa": "Makaron",
-     "ilosc": "300 g"
+     "ile": "300 g"
     }
    ],
    "kroki": [
@@ -1514,30 +1521,32 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "70 min",
+   "czas": 70,
    "czemu": "Chuda wołowina duszona długo na wodzie — miękka bez tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Chuda wołowina",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Seler",
-     "ilosc": "kawałek"
+     "ile": "kawałek (100 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "700 g"
+     "ile": "700 g"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Mięso pokrój w kostkę, zalej wodą do przykrycia.",
     "Duś pod przykryciem 50 minut, dolewając wody.",
-    "Dodaj warzywa, duś kolejne 20 minut."
+    "Dodaj warzywa, duś kolejne 20 minut.",
+    "Dodaj też: chuda wołowina."
    ]
   },
   {
@@ -1546,30 +1555,32 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "75 min",
+   "czas": 75,
    "czemu": "Jeden garnek, dużo białka, mało tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Chuda wołowina",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Mięso gotuj w wodzie 50 minut, zbieraj pianę.",
     "Dodaj pokrojone warzywa, gotuj 20 minut.",
-    "Dopraw, posyp natką."
+    "Dopraw, posyp natką.",
+    "Dodaj też: chuda wołowina."
    ]
   },
   {
@@ -1578,30 +1589,32 @@
     "obiad"
    ],
    "lekki": false,
-   "czas": "80 min",
+   "czas": 80,
    "czemu": "Dla reszty rodziny — zasmażka i tłustsze mięso.",
    "skladniki": [
     {
      "nazwa": "Chuda wołowina",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Cebula",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (200 g)"
     },
     {
      "nazwa": "Papryka",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (150 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "800 g"
+     "ile": "800 g"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Mięso obsmaż z cebulą.",
     "Podlej wodą, duś 60 minut.",
-    "Dodaj paprykę, dopraw, duś 15 minut."
+    "Dodaj paprykę, dopraw, duś 15 minut.",
+    "Dodaj też: chuda wołowina."
    ]
   },
   {
@@ -1610,23 +1623,24 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "60 min",
+   "czas": 60,
    "czemu": "Rękaw trzyma wilgoć — schab nie potrzebuje tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Schab",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "700 g"
+     "ile": "700 g"
     }
    ],
    "kroki": [
+    "Ziemniaki obierz i ugotuj w osolonej wodzie, około 20 minut.",
     "Schab natrzyj majerankiem i solą.",
     "Włóż do rękawa z warzywami, piecz 50 minut w 180°C.",
     "Odstaw 10 minut przed krojeniem."
@@ -1638,24 +1652,24 @@
     "obiad"
    ],
    "lekki": false,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Dla reszty rodziny — smażone w tłuszczu, nie dla woreczka.",
    "skladniki": [
     {
      "nazwa": "Schab",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Jajka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (110 g)"
     },
     {
      "nazwa": "Bułka tarta",
-     "ilosc": "100 g"
+     "ile": "100 g"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "800 g"
+     "ile": "800 g"
     }
    ],
    "kroki": [
@@ -1670,24 +1684,24 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "30 min",
+   "czas": 30,
    "czemu": "Ryba biała to najlżejsze białko, jakie jest.",
    "skladniki": [
     {
      "nazwa": "Dorsz",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Koper",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Cytryna",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (100 g)"
     }
    ],
    "kroki": [
@@ -1702,24 +1716,24 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "25 min",
+   "czas": 25,
    "czemu": "Para to najdelikatniejszy sposób na rybę.",
    "skladniki": [
     {
      "nazwa": "Mintaj",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Marchewka",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (140 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Natka pietruszki",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     }
    ],
    "kroki": [
@@ -1734,24 +1748,24 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Łosoś ma tłuszcz, ale dobry — w umiarze mieści się w limicie.",
    "skladniki": [
     {
      "nazwa": "Łosoś",
-     "ilosc": "400 g"
+     "ile": "400 g"
     },
     {
      "nazwa": "Cukinia",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (300 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     },
     {
      "nazwa": "Cytryna",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (100 g)"
     }
    ],
    "kroki": [
@@ -1766,34 +1780,35 @@
     "kolacja"
    ],
    "lekki": true,
-   "czas": "15 min",
+   "czas": 15,
    "czemu": "Tuńczyk w sosie własnym — białko bez tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Tuńczyk w sosie własnym",
-     "ilosc": "1 puszka"
+     "ile": "1 puszka (150 g)"
     },
     {
      "nazwa": "Sałata",
-     "ilosc": "kilka liści"
+     "ile": "kilka liści (1 g)"
     },
     {
      "nazwa": "Pomidory",
-     "ilosc": "2 szt."
+     "ile": "2 szt. (240 g)"
     },
     {
      "nazwa": "Ogórek",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (200 g)"
     },
     {
      "nazwa": "Chleb pełnoziarnisty",
-     "ilosc": "2 kromki"
+     "ile": "2 kromki (80 g)"
     }
    ],
    "kroki": [
     "Tuńczyka odsącz.",
     "Warzywa pokrój, wymieszaj z rybą.",
-    "Skrop cytryną, podaj z chlebem."
+    "Skrop cytryną, podaj z chlebem.",
+    "Dodaj też: sałata, pomidory, ogórek."
    ]
   },
   {
@@ -1802,28 +1817,28 @@
     "obiad"
    ],
    "lekki": true,
-   "czas": "35 min",
+   "czas": 35,
    "czemu": "Pieczone, nie smażone — bez dodatku tłuszczu.",
    "skladniki": [
     {
      "nazwa": "Mintaj",
-     "ilosc": "500 g"
+     "ile": "500 g"
     },
     {
      "nazwa": "Jajka",
-     "ilosc": "1 szt."
+     "ile": "1 szt. (55 g)"
     },
     {
      "nazwa": "Płatki owsiane",
-     "ilosc": "3 łyżki"
+     "ile": "3 łyżki (30 g)"
     },
     {
      "nazwa": "Koper",
-     "ilosc": "garść"
+     "ile": "garść (10 g)"
     },
     {
      "nazwa": "Ziemniaki",
-     "ilosc": "600 g"
+     "ile": "600 g"
     }
    ],
    "kroki": [
