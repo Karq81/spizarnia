@@ -18,12 +18,13 @@ const KATEGORIE = {
   lodowka:    'Lodówka',
   drzwi:      'Drzwi lodówki',
   zamrazarka: 'Zamrażarka',
-  szafka:     'Szafka / spiżarnia',
+  szafka:     'Szafka w kuchni',
+  spizarnia:  'Spiżarnia (półki)',
   warzywa:    'Warzywa i owoce',
   chemia:     'Chemia i dom',
   inne:       'Inne'
 };
-const KOLEJNOSC = ['lodowka','drzwi','warzywa','zamrazarka','szafka','chemia','inne'];
+const KOLEJNOSC = ['lodowka','drzwi','warzywa','zamrazarka','szafka','spizarnia','chemia','inne'];
 /* Sklepy i sciezki po nich.
 
    Kolejnosc alejek rozni sie miedzy sieciami, a nawet miedzy sklepami tej
@@ -67,12 +68,13 @@ const NAZWY_ALEJEK = {
 /* Gdy produktu nie ma w katalogu, bierzemy to, gdzie lezy w domu. */
 const DOM_NA_ALEJKE = {
   lodowka:'nabial', drzwi:'konserwy', zamrazarka:'mrozonki',
-  warzywa:'warzywa', szafka:'sypkie', chemia:'chemia', inne:'inne'
+  warzywa:'warzywa', szafka:'sypkie', spizarnia:'sypkie', chemia:'chemia', inne:'inne'
 };
 
 const ETYKIETY  = { ok:'OK', ostroznie:'OSTROŻNIE', unikac:'UNIKAĆ' };
 const SKROTY    = { lodowka:'Lodówka', drzwi:'Drzwi', warzywa:'Warzywa',
-                    zamrazarka:'Zamrażarka', szafka:'Szafka', chemia:'Chemia', inne:'Inne' };
+                    zamrazarka:'Zamrażarka', szafka:'Szafka', spizarnia:'Spiżarnia',
+                    chemia:'Chemia', inne:'Inne' };
 
 /* ---------------- ile czego wytrzymuje ---------------- */
 
@@ -91,14 +93,22 @@ function zostaloDni(p){
   return p.trwalosc - minelo;
 }
 
-/* Orientacyjna trwałość dla nowego produktu, po nazwie. */
-function zgadnijTrwalosc(nazwa){
+/* Orientacyjna trwałość dla nowego produktu, po nazwie i po miejscu.
+
+   W zamrażarce wszystko trzyma się miesiącami, a nie dniami — mięso mielone
+   w lodówce dwa dni, zamrożone cztery miesiące. Dlatego dla zamrażarki
+   bierzemy osobną tabelę; bez tego aplikacja kazałaby wyrzucać dobre jedzenie. */
+function zgadnijTrwalosc(nazwa, kategoria){
+  const mrozone = kategoria === 'zamrazarka';
+  const tabela  = mrozone ? (TRWALOSC.mrozone || {}) : TRWALOSC.dni;
+  const domyslna = mrozone ? (TRWALOSC.mrozone_domyslnie || 180) : TRWALOSC.domyslnie;
+
   const n = bezOgonkow(nazwa);
-  for (const [k, v] of Object.entries(TRWALOSC.dni))
+  for (const [k, v] of Object.entries(tabela))
     if (k.includes(' ') && n.includes(bezOgonkow(k))) return v;
 
   let naj = null, ocena = 0;
-  for (const [k, v] of Object.entries(TRWALOSC.dni)){
+  for (const [k, v] of Object.entries(tabela)){
     if (k.includes(' ')) continue;
     for (const s of naSlowa(n)){
       if (s.length < 3) continue;
@@ -107,7 +117,7 @@ function zgadnijTrwalosc(nazwa){
       if (w >= 4 && o >= 0.6 && o > ocena){ ocena = o; naj = v; }
     }
   }
-  return naj || TRWALOSC.domyslnie;
+  return naj || domyslna;
 }
 
 const dzisiaj = () => new Date().toISOString().slice(0,10);
@@ -442,7 +452,9 @@ function rysujSpizarnie(){
           '<div class="opis" data-edytuj="' + p.id + '">' +
             '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
             '<div class="pod">zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-              (zostalo !== null && zostalo > 3 ? ' · zjeść w ' + zostalo + ' dni' : '') +
+              (zostalo !== null && zostalo > 3
+                 ? (zostalo > 60 ? ' · do ' + dataWaznosci(p) : ' · zjeść w ' + zostalo + ' dni')
+                 : '') +
               (zostalo !== null && zostalo < 0 ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
               '</div>' +
           '</div>' +
@@ -544,7 +556,7 @@ $('#p-zapisz').onclick = () => {
     minimum: Math.max(0, Number($('#p-min').value)   || 0),
     dieta:   $('#p-dieta').value || null,
     kod:       ($('#p-kod').value || '').trim() || null,
-    trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa),
+    trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa, $('#p-kat').value),
     wstawiono: $('#p-wstawiono').value || dzisiaj()
   };
   let wiersz;
@@ -591,7 +603,7 @@ $('#szybko-zapisz').onclick = () => {
     if (juz){ juz.ilosc = ilosc; juz.kategoria = kategoria; wiersz = juz; }
     else {
       wiersz = { id: nowyId(), nazwa, kategoria, jednostka: 'szt.', ilosc, minimum: 1, dieta: null,
-                 kupione: false, trwalosc: zgadnijTrwalosc(nazwa), wstawiono: dzisiaj() };
+                 kupione: false, trwalosc: zgadnijTrwalosc(nazwa, kategoria), wstawiono: dzisiaj() };
       dane.produkty.push(wiersz);
     }
     dopiszDoKolejki('zapisz', 'produkty', wiersz);
@@ -700,7 +712,7 @@ $('#btn-kupione').onclick = () => {
     p.kupione = false;
     p.chce_kupic = false;                    // zalatwione, schodzi z listy
     p.wstawiono = dzisiaj();                 // swiezy towar, licznik od nowa
-    if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa);
+    if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa, p.kategoria);
     dopiszDoKolejki('zapisz', 'produkty', p);
   }
   for (const d of kupioneDopiski) dopiszDoKolejki('skasuj', 'dopiski', d);
@@ -731,6 +743,9 @@ function spisDomu(){
     t += '\n' + KATEGORIE[kat] + ': ' +
       g.map(p => p.nazwa + ' (' + ladnaIlosc(p.ilosc) + ' ' + p.jednostka + ')').join(', ');
   }
+  if (mam.some(p => p.kategoria === 'zamrazarka'))
+    t += '\n\n(To, co jest w zamrażarce, trzeba wcześniej rozmrozić — weź to pod uwagę ' +
+         'przy pomysłach na dziś.)';
   return t.trim();
 }
 
@@ -796,7 +811,7 @@ async function wczytajSpisZdjec(){
                'Liczby to tyle, ile widać na zdjęciu — przejrzyj je potem i popraw.')) return;
 
   for (const s of spis.produkty){
-    const wiersz = { id: nowyId(), kupione: false, trwalosc: zgadnijTrwalosc(s.nazwa),
+    const wiersz = { id: nowyId(), kupione: false, trwalosc: zgadnijTrwalosc(s.nazwa, s.kategoria),
                      wstawiono: dzisiaj(), ...s };
     dane.produkty.push(wiersz);
     dopiszDoKolejki('zapisz', 'produkty', wiersz);
@@ -1091,7 +1106,7 @@ $('#dyk-zapisz').onclick = () => {
       const wiersz = {
         id: nowyId(), nazwa: z.nazwa, kategoria: 'szafka',
         jednostka: z.jednostka, ilosc: z.ilosc, minimum: 1, dieta: null, kupione: false,
-        trwalosc: zgadnijTrwalosc(z.nazwa), wstawiono: dzisiaj()
+        trwalosc: zgadnijTrwalosc(z.nazwa, 'szafka'), wstawiono: dzisiaj()
       };
       dane.produkty.push(wiersz);
       dopiszDoKolejki('zapisz', 'produkty', wiersz);
@@ -1576,7 +1591,7 @@ function przyjmijSztuke(p){
   p.chce_kupic = false;
   p.kupione = false;
   p.wstawiono = dzisiaj();
-  if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa);
+  if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa, p.kategoria);
   dopiszDoKolejki('zapisz', 'produkty', p);
 
   // jesli ta sama rzecz byla dopisana recznie na liscie - sprzatamy dopisek
@@ -1654,7 +1669,7 @@ $('#panel-zapisz').onclick = () => {
       kategoria: $('#panel-dzial').value || 'szafka',
       jednostka: 'szt.', ilosc: 1, minimum: 1, dieta: null,
       kupione: false, chce_kupic: false,
-      trwalosc: zgadnijTrwalosc(nazwa), wstawiono: dzisiaj()
+      trwalosc: zgadnijTrwalosc(nazwa, $('#panel-dzial').value || 'szafka'), wstawiono: dzisiaj()
     };
     dane.produkty.push(w);
     dopiszDoKolejki('zapisz', 'produkty', w);
@@ -1928,6 +1943,14 @@ function alejkiZWyprawy(w){
   for (const p of w.pozycje || [])
     if (p.alejka && !widziane.includes(p.alejka)) widziane.push(p.alejka);
   return widziane;
+}
+
+/* Przy mrozonkach "zjesc w 212 dni" nic nie mowi - data mowi wszystko. */
+function dataWaznosci(p){
+  const start = new Date(String(p.wstawiono).slice(0,10) + 'T00:00:00');
+  if (isNaN(start) || !p.trwalosc) return '';
+  start.setDate(start.getDate() + Number(p.trwalosc));
+  return start.toLocaleDateString('pl-PL', { day:'2-digit', month:'2-digit', year:'numeric' });
 }
 
 function opisWyprawy(w){
