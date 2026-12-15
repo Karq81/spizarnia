@@ -306,6 +306,7 @@ async function pobierzWszystko(){
     for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
     dane.zasady = ust.zasady || dane.zasady || '';
     dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
+    dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
     if (ust.sciezki){
       try {
         const s = JSON.parse(ust.sciezki);
@@ -1165,19 +1166,72 @@ function rozpoznajTekst(tekst){
   return wynik;
 }
 
+/* Odejmowanie tego, co poszlo na posilek. Niczego nie zakladamy: rzeczy,
+   ktorych nie ma w spizarni, po prostu pomijamy - nie chcemy robic
+   produktu "orzeszki" z ujemnym stanem. */
+function odejmijZuzycie(){
+  let zdjete = 0, pominiete = [], skonczone = [];
+  for (const z of znalezione){
+    if (!z.produkt){ pominiete.push(z.nazwa); continue; }
+    const p = z.produkt;
+    p.ilosc = Math.max(0, Math.round((Number(p.ilosc) - z.ilosc) * 100) / 100);
+    dopiszDoKolejki('zapisz', 'produkty', p);
+    zdjete++;
+    if (p.ilosc === 0) skonczone.push(p.nazwa);
+  }
+
+  const tekst = $('#dyk-tekst').value.trim();
+  if (tekst && zdjete){
+    dane.ostatnieZuzycie = tekst;
+    dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'ostatnie_zuzycie', wartosc: tekst });
+  }
+
+  stopMikrofon();
+  $('#okno-dyktowanie').classList.remove('akt');
+  zapiszCache();
+  rysujSpizarnie();
+
+  alert('Odjęte: ' + zdjete +
+    (skonczone.length ? '\n\nSkończyło się: ' + skonczone.join(', ') +
+                        ' — jest już na liście zakupów.' : '') +
+    (pominiete.length ? '\n\nPominięte (nie ma tego w spiżarni): ' + pominiete.join(', ') : ''));
+}
+
 /* ---------------- ekran dyktowania ---------------- */
 
 let znalezione = [];
+let trybMowy   = 'dodaj';      // 'dodaj' = co mamy, 'zuzyj' = co zjedliśmy
 
-function otworzDyktowanie(){
+function otworzDyktowanie(tryb){
+  trybMowy = tryb === 'zuzyj' ? 'zuzyj' : 'dodaj';
+  const zuz = trybMowy === 'zuzyj';
   znalezione = [];
   $('#dyk-tekst').value = '';
   $('#dyk-podglad').innerHTML = '';
   $('#dyk-zapisz').style.display = 'none';
+  $('#dyk-tytul').textContent = zuz ? 'Co zużyliście' : 'Powiedz, co macie w domu';
+  $('#dyk-zapisz').textContent = zuz ? 'Odejmij ze spiżarni' : 'Zapisz do spiżarni';
+  $('#dyk-tekst').placeholder = zuz
+    ? 'jogurt 130 g, orzeszki 12 g, banan 1'
+    : 'mamy dwadzieścia jajek, trzy jogurty, marchewki, mleko się skończyło';
+  $('#dyk-przyklad').innerHTML = zuz
+    ? 'Wpisz albo powiedz, co poszło:<br>' +
+      '<code>jogurt 130 g</code> <code>orzeszki 12 g</code> <code>banan 1</code>'
+    : 'Mów normalnie, po przecinku:<br>' +
+      '<code>mamy 20 jajek</code> <code>trzy jogurty</code> <code>kilo marchewki</code> ' +
+      '<code>mleko się skończyło</code>';
+  $('#dyk-powtorz').style.display = (zuz && dane.ostatnieZuzycie) ? '' : 'none';
   $('#okno-dyktowanie').classList.add('akt');
   przygotujMikrofon();
 }
-$('#btn-dyktuj').onclick   = otworzDyktowanie;
+$('#btn-dyktuj').onclick = () => otworzDyktowanie('dodaj');
+$('#btn-zuzyte').onclick = () => otworzDyktowanie('zuzyj');
+
+/* Śniadanie bywa codziennie takie samo - szkoda je wpisywać od nowa. */
+$('#dyk-powtorz').onclick = () => {
+  $('#dyk-tekst').value = dane.ostatnieZuzycie || '';
+  $('#dyk-rozpoznaj').click();
+};
 $('#dyk-zamknij').onclick  = () => { stopMikrofon(); $('#okno-dyktowanie').classList.remove('akt'); };
 
 $('#dyk-rozpoznaj').onclick = () => {
@@ -1195,13 +1249,32 @@ function rysujPodglad(){
     return;
   }
 
-  let html = '<div class="sekcja"><h2>Zapiszę to tak</h2><div class="lista">';
+  const zuz = trybMowy === 'zuzyj';
+  let html = '<div class="sekcja"><h2>' + (zuz ? 'Odejmę to tak' : 'Zapiszę to tak') +
+             '</h2><div class="lista">';
   znalezione.forEach((z, i) => {
-    const opis = z.pusty
-      ? '<b>skończyło się</b> — wpiszę 0'
-      : (z.produkt
-          ? 'było ' + ladnaIlosc(z.produkt.ilosc) + ' ' + z.produkt.jednostka + ' → <b>będzie ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka + '</b>'
-          : '<b>nowy produkt</b> · ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka);
+    let opis;
+    if (zuz){
+      if (!z.produkt){
+        opis = '<b>nie mam tego w spiżarni</b> — pominę';
+      } else {
+        const po = Math.max(0, Math.round((Number(z.produkt.ilosc) - z.ilosc) * 100) / 100);
+        const inna = z.jednostka && z.produkt.jednostka &&
+                     bezOgonkow(z.jednostka) !== bezOgonkow(z.produkt.jednostka);
+        opis = 'było ' + ladnaIlosc(z.produkt.ilosc) + ' ' + z.produkt.jednostka +
+               ' → <b>zostanie ' + ladnaIlosc(po) + ' ' + z.produkt.jednostka + '</b>' +
+               (po === 0 ? ' · trafi na listę zakupów' : '') +
+               (inna ? '<br><span class="uwaga">uwaga: mówisz w ' + bezpieczny(z.jednostka) +
+                       ', a w spiżarni jest w ' + bezpieczny(z.produkt.jednostka) +
+                       ' — popraw liczbę, jeśli to nie to</span>' : '');
+      }
+    } else {
+      opis = z.pusty
+        ? '<b>skończyło się</b> — wpiszę 0'
+        : (z.produkt
+            ? 'było ' + ladnaIlosc(z.produkt.ilosc) + ' ' + z.produkt.jednostka + ' → <b>będzie ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka + '</b>'
+            : '<b>nowy produkt</b> · ' + ladnaIlosc(z.ilosc) + ' ' + z.jednostka);
+    }
     html +=
       '<div class="poz">' +
         '<div class="opis">' +
@@ -1229,6 +1302,7 @@ $('#dyk-podglad').onclick = (e) => {
 };
 
 $('#dyk-zapisz').onclick = () => {
+  if (trybMowy === 'zuzyj') return odejmijZuzycie();
   let zmienione = 0, nowe = 0;
   for (const z of znalezione){
     if (z.produkt){
