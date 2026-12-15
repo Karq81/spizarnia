@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 19;
+const WERSJA_DANYCH = 20;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3296,6 +3296,10 @@ function rysujPosilki(){
               (x.zrobione ? '✓' : '') + '</button>' +
             '<div class="opis">' +
               '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
+              /* Co faktycznie bylo zjedzone - zawsze widoczne, nie tylko
+                 dopoki nie ma liczb. */
+              (x.opis && x.opis !== x.nazwa
+                 ? '<div class="co-zjedzone">' + bezpieczny(x.opis) + '</div>' : '') +
               '<div class="pod">' +
                 (sw ? opisWartosci(sw) + (wlasne ? ' · wasze liczby' : '') +
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
