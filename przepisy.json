@@ -1128,6 +1128,221 @@
     "Wlej śmietanę, zagotuj i wsyp starty ser, mieszaj do rozpuszczenia.",
     "Połącz z makaronem, dopraw pieprzem."
    ]
+  },
+  {
+   "nazwa": "Indyk duszony z warzywami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "35 min",
+   "czemu": "Pierś z indyka to jedno z najchudszych mięs — duszona na wodzie nie wymaga tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Cukinia",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    }
+   ],
+   "kroki": [
+    "Indyka pokrój w kostkę, włóż na suchą patelnię i podlej wodą.",
+    "Duś pod przykryciem 10 minut, dolewając wody.",
+    "Dodaj marchewkę i cukinię w plastrach, duś kolejne 12 minut.",
+    "Dopraw solą i natką. Podaj z ziemniakami."
+   ]
+  },
+  {
+   "nazwa": "Indyk pieczony w rękawie",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "50 min",
+   "czemu": "Rękaw trzyma wilgoć, więc mięso nie wysycha bez dodatku tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "700 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Indyka natrzyj solą i majerankiem, włóż do rękawa z warzywami.",
+    "Piecz 45 minut w 180°C.",
+    "Rękaw rozetnij na ostatnie 5 minut, żeby wierzch się zarumienił."
+   ]
+  },
+  {
+   "nazwa": "Kotleciki z indyka z airfryera",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "25 min",
+   "czemu": "Airfryer daje chrupkość bez smażenia w tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Jajka",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Płatki owsiane",
+     "ilosc": "3 łyżki"
+    },
+    {
+     "nazwa": "Szczypiorek",
+     "ilosc": "garść"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    }
+   ],
+   "kroki": [
+    "Indyka zmiel lub drobno posiekaj.",
+    "Wymieszaj z jajkiem, płatkami i szczypiorkiem, dopraw.",
+    "Uformuj kotleciki, piecz 15 minut w 180°C, w połowie obróć."
+   ]
+  },
+  {
+   "nazwa": "Zupa z indykiem i makaronem",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "35 min",
+   "czemu": "Lekki rosół bez tłustego mięsa — dobrze siedzi przy woreczku.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "300 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Seler",
+     "ilosc": "kawałek"
+    },
+    {
+     "nazwa": "Makaron",
+     "ilosc": "150 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Indyka zalej wodą, gotuj 20 minut, zbierz pianę.",
+    "Dodaj warzywa, gotuj kolejne 10 minut.",
+    "Makaron ugotuj osobno, żeby nie zmętnił zupy.",
+    "Mięso pokrój, wróć do garnka, posyp natką."
+   ]
+  },
+  {
+   "nazwa": "Indyk z ryżem i warzywami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "30 min",
+   "czemu": "Jedna patelnia, chude mięso i ryż — sycące bez ciężkości.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Ryż",
+     "ilosc": "200 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Cukinia",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Szczypiorek",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Ryż ugotuj według opakowania.",
+    "Indyka w paskach duś na wodzie 10 minut.",
+    "Dorzuć warzywa, duś 8 minut.",
+    "Połącz z ryżem, posyp szczypiorkiem."
+   ]
+  },
+  {
+   "nazwa": "Sałatka z indykiem na kolację",
+   "pora": [
+    "kolacja"
+   ],
+   "lekki": true,
+   "czas": "15 min",
+   "czemu": "Lekka kolacja z białkiem — nie obciąża na noc.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z indyka",
+     "ilosc": "200 g"
+    },
+    {
+     "nazwa": "Sałata",
+     "ilosc": "kilka liści"
+    },
+    {
+     "nazwa": "Ogórek",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Pomidory",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Chleb pełnoziarnisty",
+     "ilosc": "2 kromki"
+    }
+   ],
+   "kroki": [
+    "Indyka ugotuj lub upiecz, ostudź, pokrój w paski.",
+    "Warzywa pokrój, wymieszaj z mięsem.",
+    "Skrop cytryną. Podaj z chlebem."
+   ]
   }
  ]
 }

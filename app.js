@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 9;
+const WERSJA_DANYCH = 10;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3848,7 +3848,7 @@ function skalujIlosc(tekst, mnoznik){
    wlasna proporcja to 60/40. Kazda dodatkowa osoba dostaje porcje
    posrednia, dzieki czemu talerz Michala wyglada tak samo niezaleznie
    od tego, ile osob siada do stolu. */
-const WAGA_TALERZA = { 'Michał': 1.2, 'Żona': 0.8 };
+const WAGA_TALERZA = { 'Michał': 1.2, 'Marta': 0.8 };
 const wagaOsoby = (kto) => WAGA_TALERZA[kto] || 1;
 
 function talerze(){
