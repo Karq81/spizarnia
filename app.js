@@ -2982,6 +2982,35 @@ function przypomnienieMealPrep(){
   return '';
 }
 
+/* ---------------- kolejnosc posilkow w dniu ----------------
+
+   Dzien ma czytac sie z gory na dol, tak jak sie go przezylo: kawa z
+   rana, potem kanapka o 6:15, owsianka w pracy, obiad.
+
+   Pora bierze sie z pola "pora" zestawu albo wpisu, a gdy go nie ma -
+   z nazwy. Zgadywanie z nazwy jest ostatnia deska ratunku, nie regula. */
+
+const KOLEJNOSC_POR = {
+  'Kawa':0, 'Śniadanie':1, 'Drugie śniadanie':2, 'Obiad':3,
+  'Podwieczorek':4, 'Przekąska':4, 'Kolacja':5
+};
+
+function poraPosilku(x){
+  if (x.pora && KOLEJNOSC_POR[x.pora] != null) return KOLEJNOSC_POR[x.pora];
+
+  const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+  if (z && z.pora && KOLEJNOSC_POR[z.pora] != null) return KOLEJNOSC_POR[z.pora];
+
+  const n = bezOgonkow(String(x.nazwa || ''));
+  if (/kolacj/.test(n))            return 5;
+  if (/przekask|podwieczor/.test(n)) return 4;
+  if (/obiad|makaron|zupa|kotlet/.test(n)) return 3;
+  if (/drugie sniadanie|owsiank/.test(n))  return 2;
+  if (/sniadani|kanapk|jajecznic/.test(n)) return 1;
+  if (/kawa|herbat/.test(n))       return 0;
+  return 3;
+}
+
 function rysujPosilki(){
   rysujPasekDni();
 
@@ -3037,7 +3066,10 @@ function rysujPosilki(){
   }
 
   let html = '';
-  for (const kto of [...osoby(), null]){
+  /* Widok nalezy do jednej osoby. "Wspolne" zostaje, bo weekendowa
+     kolacja z jednego talerza tez jest jej posilkiem - tylko nie
+     wchodzi do celu. */
+  for (const kto of [osobaAkt, null]){
     const s = sumaOsoby(wybranyDzien, kto);
     if (!s.grupa.length) continue;
 
@@ -3055,8 +3087,22 @@ function rysujPosilki(){
               paskiCelu(kto, s) +
               '</div>';
 
-    html += '<div class="lista">' + s.grupa
-      .sort((a,b) => Number(a.zrobione) - Number(b.zrobione))
+    /* Kawa idzie na gore: pija ja z rana, przed wszystkim innym. */
+    html += '<div class="lista">' +
+      staleDla(kto).map(s2 =>
+        '<div class="poz jutro-poz stala">' +
+          '<span class="ptaszek-stala">☕</span>' +
+          '<div class="opis">' +
+            '<div class="nazwa">' + bezpieczny(s2.nazwa) +
+              '<span class="zn-codziennie">codziennie</span></div>' +
+            '<div class="pod">' + opisWartosci({
+               kcal: s2.kcal || 0, bialko: s2.bialko || 0,
+               tluszcz: s2.tluszcz || 0, wegle: s2.wegle || 0 }) + '</div>' +
+          '</div>' +
+        '</div>').join('') +
+      s.grupa
+      .slice()
+      .sort((a,b) => poraPosilku(a) - poraPosilku(b))
       .map(x => {
         const sw = makroPosilku(x);
         const wlasne = !!wlasneMakro(x);
@@ -3081,16 +3127,6 @@ function rysujPosilki(){
             '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
           '</div>';
       }).join('') +
-      staleDla(kto).map(s2 =>
-        '<div class="poz jutro-poz stala">' +
-          '<span class="ptaszek-stala">☕</span>' +
-          '<div class="opis">' +
-            '<div class="nazwa">' + bezpieczny(s2.nazwa) +
-              '<span class="zn-codziennie">codziennie</span></div>' +
-            '<div class="pod">' + opisWartosci({
-               kcal: s2.kcal || 0, bialko: s2.bialko || 0,
-               tluszcz: s2.tluszcz || 0, wegle: s2.wegle || 0 }) + '</div>' +
-          '</div></div>').join('') +
       '</div></div>';
   }
 
