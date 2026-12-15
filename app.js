@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 18;
+const WERSJA_DANYCH = 19;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -399,6 +399,9 @@ async function pobierzWszystko(){
     $('#zasady').value = dane.zasady;
     $('#nawyki').value = dane.nawyki || '';
     rysujSpizarnie(); rysujZakupy();
+    // Posilki tez - inaczej wpis Marty albo kalorie policzone na serwerze
+    // pojawialy sie dopiero po przelaczeniu zakladki.
+    rysujPosilki();
     await mozeWgracStare();
   }catch(e){
     polaczony = false;
@@ -3387,10 +3390,15 @@ async function wycenNaSerwerze(lista){
         rysujPosilki();
         continue;
       }
-      Object.assign(x, { kcal: data.kcal, bialko: data.bialko,
-                         tluszcz: data.tluszcz, wegle: data.wegle,
-                         opis: data.opis || x.opis });
+      /* Lista mogla zostac w miedzyczasie wczytana z bazy na nowo -
+         wtedy "x" to juz stara kopia. Wynik wpisujemy w obie. */
+      const wynik = { kcal: data.kcal, bialko: data.bialko,
+                      tluszcz: data.tluszcz, wegle: data.wegle,
+                      opis: data.opis || x.opis };
+      Object.assign(x, wynik);
       delete x.bladWyceny;
+      const biezacy = (dane.naJutro || []).find(v => v.id === x.id);
+      if (biezacy && biezacy !== x){ Object.assign(biezacy, wynik); delete biezacy.bladWyceny; }
       zapiszCache();
       rysujPosilki();
     }catch(err){
