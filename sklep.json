@@ -141,6 +141,26 @@
         {
           "n": "Dymka",
           "i": "🧅"
+        },
+        {
+          "n": "Marchewka",
+          "i": "🥕"
+        },
+        {
+          "n": "Ogórek zielony",
+          "i": "🥒"
+        },
+        {
+          "n": "Sałata masłowa",
+          "i": "🥬"
+        },
+        {
+          "n": "Natka pietruszki",
+          "i": "🌿"
+        },
+        {
+          "n": "Mandarynki",
+          "i": "🍊"
         }
       ]
     },
@@ -180,6 +200,10 @@
         {
           "n": "Tortille",
           "e": "🫓"
+        },
+        {
+          "n": "Chleb pełnoziarnisty",
+          "i": "🍞"
         }
       ]
     },
@@ -263,6 +287,22 @@
         {
           "n": "Ayran",
           "i": "🥛"
+        },
+        {
+          "n": "Serek wiejski 0,4%",
+          "i": "🥣"
+        },
+        {
+          "n": "Jogurt naturalny 1,5%",
+          "i": "🥛"
+        },
+        {
+          "n": "Grießpudding High Protein",
+          "i": "🍮"
+        },
+        {
+          "n": "Mleko 1,5%",
+          "i": "🥛"
         }
       ]
     },
@@ -322,6 +362,18 @@
         {
           "n": "Kabanosy",
           "e": "🌭"
+        },
+        {
+          "n": "Pierś z indyka",
+          "i": "🦃"
+        },
+        {
+          "n": "Szynka gotowana",
+          "i": "🥓"
+        },
+        {
+          "n": "Chuda wołowina",
+          "i": "🥩"
         }
       ]
     },
@@ -361,6 +413,18 @@
         {
           "n": "Krewetki",
           "e": "🦐"
+        },
+        {
+          "n": "Filet z dorsza",
+          "i": "🐟"
+        },
+        {
+          "n": "Filet z mintaja",
+          "i": "🐟"
+        },
+        {
+          "n": "Tuńczyk w sosie własnym",
+          "i": "🥫"
         }
       ]
     },
@@ -396,6 +460,10 @@
         {
           "n": "Ryba mrożona",
           "e": "🐟"
+        },
+        {
+          "n": "Wiśnie mrożone",
+          "i": "🍒"
         }
       ]
     },
@@ -463,6 +531,18 @@
         {
           "n": "Orzechy nerkowca",
           "i": "🥜"
+        },
+        {
+          "n": "Makaron penne",
+          "i": "🍝"
+        },
+        {
+          "n": "Ryż długoziarnisty",
+          "i": "🍚"
+        },
+        {
+          "n": "Kuskus",
+          "i": "🌾"
         }
       ]
     },
@@ -530,6 +610,14 @@
         {
           "n": "Bulion",
           "e": "🍲"
+        },
+        {
+          "n": "Passata pomidorowa",
+          "i": "🍅"
+        },
+        {
+          "n": "Oliwa z oliwek",
+          "i": "🫒"
         }
       ]
     },

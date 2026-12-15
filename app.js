@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 5;
+const WERSJA_DANYCH = 6;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -329,6 +329,10 @@ async function pobierzWszystko(){
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
     if (ust.godzina_resetu) dane.godzinaResetu = Number(ust.godzina_resetu) || 16;
     if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
+    if (ust.profile){
+      try { const p = JSON.parse(ust.profile); if (p && typeof p === 'object') dane.profile = p; }
+      catch(e){ /* zepsuty zapis - bez celow */ }
+    }
     if (ust.osoby){
       try { const o = JSON.parse(ust.osoby); if (Array.isArray(o) && o.length) dane.osoby = o; }
       catch(e){ /* zepsuty zapis - zostaja domyslne */ }
@@ -2453,6 +2457,28 @@ const opisWartosci = (s) =>
 
 const osoby = () => (dane.osoby && dane.osoby.length) ? dane.osoby : ['Michał', 'Żona'];
 
+/* Cele dzienne i limity - WASZE, wpisane przez Was, nie moje zalecenia.
+   Aplikacja ma je tylko pilnowac i pokazywac, jak daleko do celu. */
+const celDla = (kto) => (dane.profile || {})[kto] || null;
+
+function paskiCelu(kto, s){
+  const c = celDla(kto);
+  if (!c) return '';
+  const pasek = (etykieta, masz, cel, jedn) => {
+    if (!cel) return '';
+    const proc = Math.min(100, Math.round(masz / cel * 100));
+    return '<div class="cel-wiersz">' +
+      '<div class="cel-opis"><span>' + etykieta + '</span>' +
+        '<b>' + masz + ' / ' + cel + ' ' + jedn + '</b></div>' +
+      '<div class="cel-tor"><i style="width:' + proc + '%"></i></div></div>';
+  };
+  return '<div class="cele">' +
+    pasek('Kalorie', s.kcal, c.kcal, 'kcal') +
+    pasek('Białko',  s.bialko, c.bialko, 'g') +
+    pasek('Tłuszcz', s.tluszcz, c.tluszcz, 'g') +
+  '</div>';
+}
+
 const godzinaResetu = () => {
   const g = Number(dane.godzinaResetu);
   return Number.isFinite(g) && g >= 0 && g <= 23 ? g : 16;
@@ -2507,6 +2533,16 @@ function makroPosilku(x){
   if (!z) return null;
   const s = sumaWartosci(z.pozycje || []);
   return s.brakuje.length && !s.kcal ? null : s;
+}
+
+/* Limit tluszczu na JEDEN posilek - u Michala wynika z polipow
+   pecherzyka i jest jego wlasnym ustaleniem, nie moja porada. */
+function ostrzezenieTluszcz(kto, m){
+  const c = celDla(kto);
+  if (!c || !c.tluszczNaPosilek || !m) return '';
+  if (Number(m.tluszcz) <= Number(c.tluszczNaPosilek)) return '';
+  return '<div class="nad-limit">tłuszcz ' + m.tluszcz + ' g — ponad wasz limit ' +
+         c.tluszczNaPosilek + ' g na posiłek</div>';
 }
 
 function sumaOsoby(data, kto){
@@ -2607,6 +2643,7 @@ function rysujPosilki(){
               (s.nieznane.length
                  ? '<span class="uwaga">bez: ' + bezpieczny(s.nieznane.join(', ')) +
                    ' — nie mam dla nich wartości</span>' : '') +
+              paskiCelu(kto, s) +
               '</div>';
 
     html += '<div class="lista">' + s.grupa
@@ -2624,6 +2661,7 @@ function rysujPosilki(){
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
                     : 'nie mam rozpisanych składników — nie doliczę') +
               '</div>' +
+              ostrzezenieTluszcz(kto, sw) +
             '</div>' +
             '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
           '</div>';
