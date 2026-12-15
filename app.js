@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 13;
+const WERSJA_DANYCH = 14;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3322,8 +3322,9 @@ function rysujPosilki(){
    jedno slowo albo dopisac produkt do spizarni, zeby posilek policzyl
    sie sam przy nastepnym wejsciu. */
 function powodBrakuWyceny(x){
+  if (x.bladWyceny) return bezpieczny(x.bladWyceny);
   if (!x.opis) return x.zdjecie
-    ? 'samo zdjęcie — napisz krótko, co było na talerzu, a policzę od razu'
+    ? 'czytam zdjęcie…'
     : 'czeka na wycenę kalorii';
 
   const nieznane = [];
@@ -3340,6 +3341,7 @@ function docenPosilki(){
   if (liczenieWToku || !PRZEPISY.length) return;
   liczenieWToku = true;
   let zmian = 0;
+  const doWyceny = [];
 
   for (const x of (dane.naJutro || [])){
     if (wlasneMakro(x)) continue;
@@ -3350,7 +3352,7 @@ function docenPosilki(){
     const w = wycenPosilek(
       (PRZEPISY.find(p => p.nazwa === x.nazwa) ? x.nazwa : null),
       x.opis || '', x.osoba);
-    if (!w) continue;
+    if (!w){ if (x.zdjecie) doWyceny.push(x); continue; }
 
     Object.assign(x, w.makro);
     dopiszDoKolejki('zapisz', 'na_jutro', x);
@@ -3359,6 +3361,42 @@ function docenPosilki(){
 
   liczenieWToku = false;
   if (zmian){ zapiszCache(); rysujPosilki(); }
+  if (doWyceny.length) wycenZdjecia(doWyceny);
+}
+
+/* ======================================================================
+   ZDJECIE TALERZA
+
+   Przegladarka nie ma czym patrzec na fotografie, wiec pyta funkcje po
+   stronie serwera. Klucz do modelu siedzi w sekretach projektu - ani
+   telefon, ani ten plik go nie znaja.
+
+   Gdy klucza nie ma albo dzienny limit sie wyczerpal, wpis po prostu
+   dalej czeka i mowi o tym wprost. Zadnych zmyslonych kalorii.
+   ====================================================================== */
+let zdjeciaWToku = new Set();
+async function wycenZdjecia(lista){
+  if (!db || !polaczony) return;
+  for (const x of lista){
+    if (zdjeciaWToku.has(x.id)) continue;
+    zdjeciaWToku.add(x.id);
+    try{
+      const { data, error } = await db.functions.invoke('wycen', { body: { id: x.id } });
+      if (error || !data || data.blad){
+        x.bladWyceny = (data && data.blad) || 'nie udało się wycenić zdjęcia';
+        rysujPosilki();
+        continue;
+      }
+      Object.assign(x, { kcal: data.kcal, bialko: data.bialko,
+                         tluszcz: data.tluszcz, wegle: data.wegle,
+                         opis: data.opis || x.opis });
+      delete x.bladWyceny;
+      zapiszCache();
+      rysujPosilki();
+    }catch(err){
+      x.bladWyceny = String(err.message || err);
+    }
+  }
 }
 
 /* Caly tydzien w jednej tabelce - zeby bylo widac, czy dzien odstaje. */
