@@ -2744,15 +2744,27 @@ function rysujPosilki(){
       ? 'Ten telefon: <b>' + bezpieczny(ja) + '</b> · <button id="zmien-ja">zmień</button>'
       : '<button id="zmien-ja">Powiedz, kim jesteś</button>';
 
-  const zest = dane.zestawy || [];
+  /* Pokazujemy TYLKO zestawy wybranej osoby. Osiem guzikow, z czego
+     polowa cudza, to nie wybor tylko szum. */
+  const czyj = (z) => z.osoba || ((String(z.nazwa || '').match(/\u2014\s*(.+)$/) || [])[1] || '').trim() || null;
+  const zest = (dane.zestawy || [])
+    .map((z, i) => ({ z, i }))
+    .filter(({z}) => { const k = czyj(z); return !k || k === osobaAkt; });
+
+  const bezImienia = (n) => String(n || '').replace(/\s*\u2014\s*[^\u2014]+$/, '');
+
   $('#jutro-zestawy').innerHTML = zest.length
     ? '<div class="zestawy-opis">Dopisz posiłek dla: <b>' + bezpieczny(osobaAkt) + '</b></div>' +
-      zest.map((z,i) => {
-        const s = sumaWartosci(z.pozycje || []);
-        return '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(z.nazwa) +
-               '<span class="kcal-mala">' + s.kcal + ' kcal</span></button>';
+      zest.map(({z,i}) => {
+        /* Liczby zestawu sa ICH, policzone z opakowan. Przeliczanie ich
+           po swojemu dawalo np. 550 kcal zamiast 445 przy makaronie,
+           bo z produktu "Jajka" wychodza cale jajka, a nie bialka. */
+        const m = wlasneMakro(z) || sumaWartosci(z.pozycje || []);
+        return '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(bezImienia(z.nazwa)) +
+               '<span class="kcal-mala">' + Math.round(m.kcal) + ' kcal</span></button>';
       }).join('')
-    : '';
+    : '<div class="zestawy-opis">Nie ma jeszcze zestawów dla: <b>' +
+      bezpieczny(osobaAkt) + '</b></div>';
 
   const wszystkie = posilkiDnia(wybranyDzien);
   if (!wszystkie.length){
