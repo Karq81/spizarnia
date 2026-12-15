@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 21;
+const WERSJA_DANYCH = 22;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3687,6 +3687,52 @@ function poraPoGodzinie(){
   return 'Przekąska';
 }
 
+/* Posilki z poprzednich dni - zeby to samo wpisac jednym stuknieciem.
+   Bez powtorzen: ten sam opis pokazujemy raz, najnowszy. */
+function wczesniejszePosilki(){
+  const widziane = new Set();
+  return (dane.naJutro || [])
+    .filter(x => !x.zestaw && x.dzien && x.dzien < wybranyDzien
+              && (czKto === null || !x.osoba || x.osoba === czKto)
+              && (x.opis || x.nazwa))
+    .sort((a, b) => String(b.dzien).localeCompare(String(a.dzien)))
+    .filter(x => {
+      const k = bezOgonkow(String((x.opis || '') + '|' + x.nazwa)).toLowerCase();
+      if (widziane.has(k)) return false;
+      widziane.add(k); return true;
+    })
+    .slice(0, 15);
+}
+function rysujWczesniejsze(){
+  const lista = wczesniejszePosilki();
+  $('#cz-wczesniej-blok').style.display = lista.length ? '' : 'none';
+  $('#cz-wczesniej').innerHTML = lista.map(x => {
+    const kiedy = zData(x.dzien).toLocaleDateString('pl-PL', { weekday:'short', day:'numeric', month:'numeric' });
+    return '<button class="cz-wcz" data-cz-kopia="' + x.id + '">' +
+      '<b>' + bezpieczny(x.pora || x.nazwa) + (x.opis && x.nazwa !== x.pora ? ' — ' + bezpieczny(x.nazwa) : '') + '</b>' +
+      (x.opis ? bezpieczny(x.opis) + '<br>' : '') +
+      '<small>' + kiedy + (x.osoba ? ' · ' + bezpieczny(x.osoba) : '') +
+      (x.kcal != null ? ' · ' + x.kcal + ' kcal' : '') + '</small></button>';
+  }).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cz-kopia]');
+  if (!b) return;
+  const z = (dane.naJutro || []).find(x => x.id === b.dataset.czKopia);
+  if (!z) return;
+  // Kopia bez zdjecia (to bylo z tamtego dnia), z tymi samymi liczbami.
+  const w = { id: nowyId(), nazwa: z.nazwa, pora: z.pora || czPora, zestaw: null,
+              osoba: czKto !== null ? czKto : z.osoba, zrobione: true, dzien: wybranyDzien,
+              zdjecie: null, opis: z.opis || null,
+              kcal: z.kcal, bialko: z.bialko, tluszcz: z.tluszcz, wegle: z.wegle };
+  dane.naJutro = (dane.naJutro || []).concat([w]);
+  dopiszDoKolejki('zapisz', 'na_jutro', w);
+  zapiszCache();
+  zamknijCoZjedli();
+  rysujPosilki();
+  if (w.kcal == null && w.opis) wyslijKolejke().then(() => wycenNaSerwerze([w]));
+});
+
 function rysujCoZjedli(){
   $('#cz-pory').innerHTML = PORY_POSILKU.map(p =>
     '<button data-cz-pora="' + p.id + '"' + (p.id === czPora ? ' class="akt"' : '') +
@@ -3710,6 +3756,8 @@ function rysujCoZjedli(){
     '>' + bezpieczny(o) + '</button>').join('') +
     '<button data-cz-kto=""' + (czKto === null ? ' class="akt"' : '') +
     '>Wspólne</button>';
+
+  rysujWczesniejsze();
 
   const d = zData(wybranyDzien);
   $('#cz-dzien').textContent = d.toLocaleDateString('pl-PL',

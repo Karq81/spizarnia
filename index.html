@@ -609,6 +609,10 @@ ol.kroki li{margin-bottom:7px}
 .miejsca button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
 .miejsca button .ile{opacity:.65;font-weight:500;margin-left:4px}
   .co-zjedzone{font-size:.92em;color:#3d3a35;margin:2px 0 3px;line-height:1.35}
+  #cz-wczesniej{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;margin-bottom:6px}
+  .cz-wcz{text-align:left;border:1px solid #d9d2c5;background:#fffdf8;border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer}
+  .cz-wcz b{display:block}
+  .cz-wcz small{color:#6b655c}
 </style>
 </head>
 <body>
@@ -1055,6 +1059,11 @@ ol.kroki li{margin-bottom:7px}
     <div class="cz-etykieta">Dla kogo</div>
     <div class="cz-guziki" id="cz-kto"></div>
 
+    <div id="cz-wczesniej-blok">
+      <div class="cz-etykieta">Jak wcześniej — stuknij, żeby wpisać to samo</div>
+      <div id="cz-wczesniej"></div>
+    </div>
+
     <div class="cz-etykieta">Z Kuchni</div>
     <select id="cz-przepis"></select>
 
@@ -1135,7 +1144,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
