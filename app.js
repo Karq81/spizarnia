@@ -385,7 +385,7 @@ function pokaz(nazwa){
   window.scrollTo(0, 0);
   if (nazwa === 'zakupy')    rysujZakupy();
   if (nazwa === 'spizarnia') rysujSpizarnie();
-  if (nazwa === 'jutro')     rysujJutro();
+  if (nazwa === 'jutro')     rysujPosilki();
 }
 $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
@@ -2319,15 +2319,15 @@ $('#btn-wyprawy').onclick = () => {
 };
 
 /* ======================================================================
-   NA JUTRO - co szykujemy na nastepny dzien
+   POSILKI - caly tydzien, dzien po dniu
 
-   Lista nie czysci sie o polnocy, bo o polnocy jest w polowie zrobiona:
-   jedzenie na jutro robi sie wieczorem. Czysci sie o godzinie, ktora
-   domownicy sami ustawiaja - od niej zaczyna sie szykowanie na kolejny
-   dzien.
+   Zamiast jednego "jutra" - pasek z siedmioma dniami. Dzien wybiera sie
+   palcem, wiec nie trzeba zadnego automatycznego czyszczenia o
+   wyznaczonej godzinie: wieczorem po prostu dotyka sie jutra.
 
-   Nic nie kasujemy. Kazdy wpis pamieta, ktorego "dnia szykowania"
-   dotyczy; pokazujemy tylko biezacy. Reszta sama schodzi z oczu.
+   Zostala jedna rzecz z poprzedniej wersji: wieczorem (po ustawionej
+   godzinie) zakladka otwiera sie od razu na jutrze, bo wtedy wlasnie
+   szykuje sie jedzenie na nastepny dzien.
    ====================================================================== */
 
 /* ---------------- wartosci odzywcze ----------------
@@ -2378,53 +2378,95 @@ const godzinaResetu = () => {
   return Number.isFinite(g) && g >= 0 && g <= 23 ? g : 16;
 };
 
-/* Ktory "dzien szykowania" trwa teraz. Przed godzina resetu wciaz trwa
-   wczorajszy - zeby rano bylo widac, co sie wczoraj naszykowalo. */
-function dzienSzykowania(teraz = new Date()){
-  const d = new Date(teraz);
-  if (d.getHours() < godzinaResetu()) d.setDate(d.getDate() - 1);
-  d.setHours(0,0,0,0);
-  return d;
-}
-
-const naDzien = (d) => {
-  const x = new Date(d); x.setDate(x.getDate() + 1); return x;
-};
 const jakoData = (d) => {
   const x = new Date(d);
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') +
          '-' + String(x.getDate()).padStart(2,'0');
 };
+const zData = (s) => { const d = new Date(s + 'T00:00:00'); d.setHours(0,0,0,0); return d; };
+const przesun = (d, o) => { const x = new Date(d); x.setDate(x.getDate() + o); return x; };
 
-function rysujJutro(){
-  const dzien = dzienSzykowania();
-  const klucz = jakoData(dzien);
-  const cel   = naDzien(dzien);
+/* Poniedzialek tygodnia, w ktorym lezy dana data. */
+function poniedzialek(d){
+  const x = new Date(d); x.setHours(0,0,0,0);
+  const dzien = (x.getDay() + 6) % 7;        // 0 = poniedziałek
+  x.setDate(x.getDate() - dzien);
+  return x;
+}
 
-  const nazwaDnia = cel.toLocaleDateString('pl-PL', { weekday:'long', day:'numeric', month:'long' });
-  const g = godzinaResetu();
+const DNI_SKROT = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
 
-  /* Rano patrzy sie na to, co naszykowano wczoraj NA DZIS - i tak to ma
-     byc napisane, zamiast kazac liczyc daty. */
-  const dzis = new Date(); dzis.setHours(0,0,0,0);
-  const naDzis = jakoData(cel) === jakoData(dzis);
+/* Ktory dzien pokazac po wejsciu: dzis, a wieczorem od razu jutro. */
+function dzienNaStart(){
+  const t = new Date();
+  return jakoData(t.getHours() >= godzinaResetu() ? przesun(t, 1) : t);
+}
 
-  $('#jutro-naglowek').innerHTML = naDzis
-    ? 'To naszykowaliście <b>na dziś</b><br>' +
-      '<span style="opacity:.8">' + bezpieczny(nazwaDnia) +
-      ' · nowa lista zaczyna się dziś o ' + g + ':00</span>'
-    : 'Szykujecie jedzenie na<br><b>jutro — ' + bezpieczny(nazwaDnia) + '</b><br>' +
-      '<span style="opacity:.8">lista wyczyści się jutro o ' + g + ':00</span>';
+let wybranyDzien = dzienNaStart();
+let osobaAkt     = 'Michał';
 
-  /* Dla kogo dopisujemy. Dopoki jest jeden login, wybiera sie recznie;
-     przy drugim loginie bedzie sie dalo ustawic domyslna osobe. */
+function posilkiDnia(data){
+  return (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === data);
+}
+
+/* Suma dla jednej osoby w danym dniu. Zwraca tez, czego nie dalo sie
+   policzyc - zeby suma nigdy nie udawala pelnej. */
+function sumaOsoby(data, kto){
+  const grupa = posilkiDnia(data).filter(x => (x.osoba || null) === kto);
+  const pozycje = [], bezSkladnikow = [];
+  for (const x of grupa){
+    const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+    if (z) pozycje.push(...(z.pozycje || []));
+    else bezSkladnikow.push(x.nazwa);
+  }
+  const s = sumaWartosci(pozycje);
+  s.nieznane = [...new Set([...s.brakuje, ...bezSkladnikow])];
+  s.grupa = grupa;
+  s.maCo = pozycje.length > 0;
+  return s;
+}
+
+function rysujPasekDni(){
+  const pn = poniedzialek(zData(wybranyDzien));
+  const dzis = jakoData(new Date());
+
+  $('#tydzien-naglowek').textContent =
+    pn.toLocaleDateString('pl-PL', { day:'numeric', month:'long' }) + ' – ' +
+    przesun(pn, 6).toLocaleDateString('pl-PL', { day:'numeric', month:'long', year:'numeric' });
+
+  $('#pasek-dni').innerHTML = DNI_SKROT.map((n, i) => {
+    const d = przesun(pn, i);
+    const k = jakoData(d);
+    const ile = posilkiDnia(k).length;
+    return '<button data-dzien="' + k + '"' +
+      (k === wybranyDzien ? ' class="akt"' : (k === dzis ? ' class="dzis"' : '')) + '>' +
+      '<span class="nazwa-dnia">' + n + '</span>' +
+      '<span class="numer-dnia">' + d.getDate() + '</span>' +
+      (ile ? '<span class="kropka-dnia">' + ile + '</span>' : '') +
+      '</button>';
+  }).join('');
+}
+
+function rysujPosilki(){
+  rysujPasekDni();
+
+  const d = zData(wybranyDzien);
+  const dzis = jakoData(new Date());
+  const etykieta = wybranyDzien === dzis ? 'dziś'
+    : wybranyDzien === jakoData(przesun(new Date(), 1)) ? 'jutro'
+    : wybranyDzien === jakoData(przesun(new Date(), -1)) ? 'wczoraj'
+    : d.toLocaleDateString('pl-PL', { weekday:'long' });
+
+  $('#dzien-opis').innerHTML = '<b>' + bezpieczny(etykieta.charAt(0).toUpperCase() + etykieta.slice(1)) +
+    '</b> · ' + d.toLocaleDateString('pl-PL', { weekday:'long', day:'numeric', month:'long' });
+
   $('#jutro-osoby').innerHTML = osoby().map(o =>
     '<button data-osoba="' + bezpieczny(o) + '"' +
       (o === osobaAkt ? ' class="akt"' : '') + '>' + bezpieczny(o) + '</button>').join('');
 
   const zest = dane.zestawy || [];
   $('#jutro-zestawy').innerHTML = zest.length
-    ? '<div class="zestawy-opis">Dopisz gotowy posiłek dla: <b>' + bezpieczny(osobaAkt) + '</b></div>' +
+    ? '<div class="zestawy-opis">Dopisz posiłek dla: <b>' + bezpieczny(osobaAkt) + '</b></div>' +
       zest.map((z,i) => {
         const s = sumaWartosci(z.pozycje || []);
         return '<button data-jutro-zestaw="' + i + '">+ ' + bezpieczny(z.nazwa) +
@@ -2432,75 +2474,107 @@ function rysujJutro(){
       }).join('')
     : '';
 
-  const moje = (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === klucz);
-
-  if (!moje.length){
-    $('#jutro-lista').innerHTML = '<div class="pusto">Jeszcze nic na jutro. Dopisz, co robicie.</div>';
+  const wszystkie = posilkiDnia(wybranyDzien);
+  if (!wszystkie.length){
+    $('#jutro-lista').innerHTML =
+      '<div class="pusto">Nic tu jeszcze nie ma. Dopisz, co jecie tego dnia.</div>';
+    rysujPodsumowanieTygodnia();
     return;
   }
 
   let html = '';
   for (const kto of [...osoby(), null]){
-    const grupa = moje.filter(x => (x.osoba || null) === kto)
-                      .sort((a,b) => Number(a.zrobione) - Number(b.zrobione));
-    if (!grupa.length) continue;
-
-    /* Suma dnia dla tej osoby - liczona tylko z posilkow, ktore maja
-       rozpisane skladniki. Reszta jest wypisana osobno. */
-    const pozycje = [];
-    const bezSkladnikow = [];
-    for (const x of grupa){
-      const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
-      if (z) pozycje.push(...(z.pozycje || []));
-      else bezSkladnikow.push(x.nazwa);
-    }
-    const s = sumaWartosci(pozycje);
-    const nieznane = [...new Set([...s.brakuje, ...bezSkladnikow])];
+    const s = sumaOsoby(wybranyDzien, kto);
+    if (!s.grupa.length) continue;
 
     html += '<div class="sekcja"><h2>' + bezpieczny(kto || 'Wspólne') +
-            '<span class="licznik-grupy">' + grupa.filter(x => x.zrobione).length +
-            ' z ' + grupa.length + '</span></h2>';
+            '<span class="licznik-grupy">' + s.grupa.filter(x => x.zrobione).length +
+            ' z ' + s.grupa.length + '</span></h2>';
 
-    if (pozycje.length)
+    if (s.maCo)
       html += '<div class="suma-dnia"><b>' + s.kcal + ' kcal</b>' +
               '<span>białko ' + s.bialko + ' g · tłuszcz ' + s.tluszcz +
               ' g · węgle ' + s.wegle + ' g</span>' +
-              (nieznane.length
-                 ? '<span class="uwaga">bez: ' + bezpieczny(nieznane.join(', ')) +
+              (s.nieznane.length
+                 ? '<span class="uwaga">bez: ' + bezpieczny(s.nieznane.join(', ')) +
                    ' — nie mam dla nich wartości</span>' : '') +
               '</div>';
 
-    html += '<div class="lista">' + grupa.map(x => {
-      const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
-      const sw = z ? sumaWartosci(z.pozycje || []) : null;
-      return '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
-          '<button class="ptaszek" data-jutro-ptaszek="' + x.id + '" aria-label="zrobione">' +
-            (x.zrobione ? '✓' : '') + '</button>' +
-          '<div class="opis">' +
-            '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
-            '<div class="pod">' +
-              (sw ? opisWartosci(sw) + ' · zejdzie ze spiżarni po odhaczeniu'
-                  : 'nie mam rozpisanych składników — nie doliczę') +
+    html += '<div class="lista">' + s.grupa
+      .sort((a,b) => Number(a.zrobione) - Number(b.zrobione))
+      .map(x => {
+        const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+        const sw = z ? sumaWartosci(z.pozycje || []) : null;
+        return '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
+            '<button class="ptaszek" data-jutro-ptaszek="' + x.id + '" aria-label="zjedzone">' +
+              (x.zrobione ? '✓' : '') + '</button>' +
+            '<div class="opis">' +
+              '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
+              '<div class="pod">' +
+                (sw ? opisWartosci(sw) + (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
+                    : 'nie mam rozpisanych składników — nie doliczę') +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
-        '</div>';
-    }).join('') + '</div></div>';
+            '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
+          '</div>';
+      }).join('') + '</div></div>';
   }
 
   $('#jutro-lista').innerHTML = html;
+  rysujPodsumowanieTygodnia();
 }
 
-let osobaAkt = 'Michał';
+/* Caly tydzien w jednej tabelce - zeby bylo widac, czy dzien odstaje. */
+function rysujPodsumowanieTygodnia(){
+  const pn = poniedzialek(zData(wybranyDzien));
+  const ludzie = osoby();
+
+  let wiersze = '', suma = {}, dni = {};
+  for (const o of ludzie){ suma[o] = 0; dni[o] = 0; }
+
+  for (let i = 0; i < 7; i++){
+    const k = jakoData(przesun(pn, i));
+    const komorki = ludzie.map(o => {
+      const s = sumaOsoby(k, o);
+      if (s.maCo){ suma[o] += s.kcal; dni[o]++; }
+      return '<td>' + (s.maCo ? s.kcal : '—') + '</td>';
+    }).join('');
+    wiersze += '<tr' + (k === wybranyDzien ? ' class="akt"' : '') + '>' +
+               '<th>' + DNI_SKROT[i] + '</th>' + komorki + '</tr>';
+  }
+
+  const srednie = ludzie.map(o =>
+    '<td>' + (dni[o] ? Math.round(suma[o] / dni[o]) : '—') + '</td>').join('');
+
+  $('#tydzien-podsumowanie').innerHTML =
+    '<div class="sekcja"><h2>Kalorie w tym tygodniu</h2>' +
+    '<table class="tabelka"><tr><th></th>' +
+      ludzie.map(o => '<th>' + bezpieczny(o) + '</th>').join('') + '</tr>' +
+      wiersze +
+      '<tr class="srednia"><th>średnio</th>' + srednie + '</tr>' +
+    '</table>' +
+    '<div class="notka">Liczone tylko z posiłków, które mają rozpisane składniki. ' +
+    'Dni bez takich posiłków mają kreskę, a nie zero.</div></div>';
+}
 
 function dopiszNaJutro(nazwa, zestaw){
   const w = { id: nowyId(), nazwa, zestaw: zestaw || null, osoba: osobaAkt,
-              zrobione: false, dzien: jakoData(dzienSzykowania()) };
+              zrobione: false, dzien: wybranyDzien };
   dane.naJutro = [...(dane.naJutro || []), w];
   dopiszDoKolejki('zapisz', 'na_jutro', w);
   zapiszCache();
-  rysujJutro();
+  rysujPosilki();
 }
+
+$('#pasek-dni').onclick = (e) => {
+  const b = e.target.closest('[data-dzien]');
+  if (!b) return;
+  wybranyDzien = b.dataset.dzien;
+  rysujPosilki();
+};
+$('#tydzien-wstecz').onclick  = () => { wybranyDzien = jakoData(przesun(zData(wybranyDzien), -7)); rysujPosilki(); };
+$('#tydzien-naprzod').onclick = () => { wybranyDzien = jakoData(przesun(zData(wybranyDzien),  7)); rysujPosilki(); };
+$('#tydzien-dzis').onclick    = () => { wybranyDzien = jakoData(new Date()); rysujPosilki(); };
 
 $('#jutro-dodaj').onclick = () => {
   const n = $('#jutro-nowe').value.trim();
@@ -2514,7 +2588,7 @@ $('#jutro-osoby').onclick = (e) => {
   const b = e.target.closest('[data-osoba]');
   if (!b) return;
   osobaAkt = b.dataset.osoba;
-  rysujJutro();
+  rysujPosilki();
 };
 
 $('#jutro-zestawy').onclick = (e) => {
@@ -2534,23 +2608,25 @@ $('#jutro-lista').onclick = (e) => {
     dane.naJutro = dane.naJutro.filter(x => x.id !== w.id);
     dopiszDoKolejki('skasuj', 'na_jutro', w);
     zapiszCache();
-    return rysujJutro();
+    return rysujPosilki();
   }
 
   if (!pt) return;
   const w = (dane.naJutro || []).find(x => x.id === pt.dataset.jutroPtaszek);
   if (!w) return;
 
+  const bylo = w.zrobione;
   w.zrobione = !w.zrobione;
   dopiszDoKolejki('zapisz', 'na_jutro', w);
 
-  /* Odhaczony zestaw schodzi ze spizarni - po to go szykowano. */
-  if (w.zrobione && w.zestaw){
+  /* Odhaczony posilek schodzi ze spizarni - po to go szykowano.
+     Cofniecie nie dodaje z powrotem: jedzenia nie da sie odjesc, a
+     ciche dopisywanie zapasow byloby gorsze niz jedno klikniecie. */
+  if (!bylo && w.zestaw){
     const z = (dane.zestawy || []).find(x => x.nazwa === w.zestaw);
     if (z){
-      const kroki = zestawDoZnalezionych(z);
       let zdjete = 0;
-      for (const k of kroki){
+      for (const k of zestawDoZnalezionych(z)){
         if (!k.produkt) continue;
         k.produkt.ilosc = Math.max(0, Math.round((Number(k.produkt.ilosc) - k.ilosc) * 100) / 100);
         dopiszDoKolejki('zapisz', 'produkty', k.produkt);
@@ -2561,7 +2637,7 @@ $('#jutro-lista').onclick = (e) => {
   }
 
   zapiszCache();
-  rysujJutro();
+  rysujPosilki();
   rysujSpizarnie();
 };
 
@@ -2570,11 +2646,10 @@ $('#jutro-zapisz-godzine').onclick = () => {
   dopiszDoKolejki('zapisz', 'ustawienia',
                   { klucz: 'godzina_resetu', wartosc: String(dane.godzinaResetu) });
   zapiszCache();
-  rysujJutro();
-  alert('Zapisane. Nowy dzień będzie się zaczynał o ' + dane.godzinaResetu + ':00.');
+  alert('Zapisane. Po ' + dane.godzinaResetu + ':00 zakładka będzie się otwierać od razu na jutrze.');
 };
 
-/* Telefon lezal w kieszeni przez zmiane dnia - po powrocie przeliczamy. */
+/* Telefon lezal w kieszeni przez zmiane doby - po powrocie przeliczamy. */
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && $('#w-jutro').classList.contains('akt')) rysujJutro();
+  if (!document.hidden && $('#w-jutro').classList.contains('akt')) rysujPosilki();
 });

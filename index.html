@@ -65,6 +65,29 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.tydzien-pasek{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.tydzien-pasek>div{flex:1;text-align:center;font-weight:700;font-size:15px}
+.tydzien-pasek>button{width:42px;height:42px;flex:none;border:1.5px solid var(--linia);
+  background:var(--karta);border-radius:12px;font-size:22px;line-height:1;cursor:pointer;color:var(--atrament)}
+#pasek-dni{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
+#pasek-dni button{position:relative;padding:8px 0 9px;border:1.5px solid var(--linia);
+  background:var(--karta);border-radius:12px;font:inherit;cursor:pointer;color:var(--atrament)}
+#pasek-dni .nazwa-dnia{display:block;font-size:11px;font-weight:700;opacity:.65;text-transform:uppercase}
+#pasek-dni .numer-dnia{display:block;font-size:17px;font-weight:700;margin-top:1px}
+#pasek-dni button.dzis{border-color:var(--zielen);border-width:2px}
+#pasek-dni button.akt{background:var(--zielen);border-color:var(--zielen);color:#f7f3ea}
+#pasek-dni .kropka-dnia{position:absolute;top:3px;right:3px;min-width:16px;height:16px;
+  border-radius:9px;background:var(--miedz);color:#fff;font-size:10px;font-weight:700;line-height:16px}
+#pasek-dni button.akt .kropka-dnia{background:#f7f3ea;color:var(--zielen)}
+.dzien-opis{margin:12px 0 14px;font-size:15px;color:var(--szary)}
+.dzien-opis b{font-size:18px;color:var(--atrament)}
+.tabelka{width:100%;border-collapse:collapse;font-size:15px}
+.tabelka th,.tabelka td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--linia)}
+.tabelka th:first-child{text-align:left;width:68px;color:var(--szary);font-weight:700}
+.tabelka tr.akt{background:var(--zielen-jasna)}
+.tabelka tr.srednia th,.tabelka tr.srednia td{border-bottom:none;font-weight:700;color:var(--zielen)}
+.btn.maly{min-height:38px;font-size:14px;padding:0 14px;display:block;margin:0 auto 4px}
+
 .osoby{display:flex;gap:8px;margin:0 0 14px}
 .osoby button{flex:1;min-height:46px;border:1.5px solid var(--linia);background:var(--karta);
   color:var(--szary);border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
@@ -434,30 +457,38 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
   <!-- ========== KUCHNIA ========== -->
   <section class="widok" id="w-jutro">
-    <div class="jutro-naglowek" id="jutro-naglowek"></div>
+    <div class="tydzien-pasek">
+      <button id="tydzien-wstecz" aria-label="poprzedni tydzień">‹</button>
+      <div id="tydzien-naglowek"></div>
+      <button id="tydzien-naprzod" aria-label="następny tydzień">›</button>
+    </div>
+    <div id="pasek-dni"></div>
+    <button class="btn maly" id="tydzien-dzis">Wróć na dziś</button>
+
+    <div class="dzien-opis" id="dzien-opis"></div>
 
     <div class="osoby" id="jutro-osoby"></div>
     <div class="zestawy" id="jutro-zestawy"></div>
 
     <div class="pole">
-      <label for="jutro-nowe">Co jeszcze szykujecie</label>
+      <label for="jutro-nowe">Co jeszcze tego dnia</label>
       <input id="jutro-nowe" type="text" autocomplete="off"
-             placeholder="np. kanapki do pracy, zupa na jutro">
+             placeholder="np. zupa pomidorowa, kanapki do pracy">
     </div>
     <button class="btn glowny pelny" id="jutro-dodaj">Dopisz</button>
-    <div style="height:14px"></div>
+    <div style="height:16px"></div>
 
     <div id="jutro-lista"></div>
+    <div id="tydzien-podsumowanie"></div>
 
     <div class="sekcja">
-      <h2>Kiedy lista ma się czyścić</h2>
+      <h2>Drobne ustawienie</h2>
       <div class="notka">
-        Lista nie znika o północy — jedzenie na jutro robicie wieczorem, więc o północy
-        byłaby w połowie zrobiona. Znika o godzinie, którą tu ustawicie: od niej zaczyna
-        się szykowanie na kolejny dzień.
+        Wieczorem zwykle szykuje się jedzenie na następny dzień, więc po tej godzinie
+        zakładka będzie się otwierać od razu na jutrze. Nic się nie kasuje — dni zostają.
       </div>
       <div class="pole">
-        <label for="jutro-godzina">Nowy dzień zaczyna się o</label>
+        <label for="jutro-godzina">Wieczór zaczyna się o</label>
         <select id="jutro-godzina">
           <option value="14">14:00</option>
           <option value="15">15:00</option>
@@ -468,7 +499,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
           <option value="20">20:00</option>
         </select>
       </div>
-      <button class="btn pelny" id="jutro-zapisz-godzine">Zapisz godzinę</button>
+      <button class="btn pelny" id="jutro-zapisz-godzine">Zapisz</button>
     </div>
   </section>
 
@@ -606,7 +637,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 <nav class="pasek">
   <button data-widok="spizarnia" class="akt"><span class="ik">🧺</span>Co mamy</button>
   <button data-widok="zakupy"><span class="ik">🛒</span>Zakupy</button>
-  <button data-widok="jutro"><span class="ik">🌙</span>Na jutro</button>
+  <button data-widok="jutro"><span class="ik">🍽️</span>Posiłki</button>
   <button data-widok="kuchnia"><span class="ik">🍲</span>Kuchnia</button>
   <button data-widok="dieta"><span class="ik">📋</span>Dieta</button>
 </nav>
@@ -762,6 +793,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
