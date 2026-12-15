@@ -1343,6 +1343,494 @@
     "Warzywa pokrój, wymieszaj z mięsem.",
     "Skrop cytryną. Podaj z chlebem."
    ]
+  },
+  {
+   "nazwa": "Kurczak duszony z marchewką",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "30 min",
+   "czemu": "Pierś duszona na wodzie — chude mięso bez kropli tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z kurczaka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Kurczaka pokrój w kostkę, duś na wodzie 10 minut.",
+    "Dodaj marchewkę w plastrach, duś 12 minut pod przykryciem.",
+    "Dopraw, posyp natką, podaj z ziemniakami."
+   ]
+  },
+  {
+   "nazwa": "Kurczak z piekarnika z warzywami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "45 min",
+   "czemu": "Pieczenie bez tłuszczu — warzywa puszczają sok i mięso nie wysycha.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z kurczaka",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Cukinia",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Papryka",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "700 g"
+    }
+   ],
+   "kroki": [
+    "Mięso i warzywa ułóż w naczyniu, dopraw ziołami.",
+    "Podlej pół szklanki wody, przykryj folią.",
+    "Piecz 35 minut w 180°C, odkryj na ostatnie 10."
+   ]
+  },
+  {
+   "nazwa": "Kurczak z airfryera z ryżem",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "25 min",
+   "czemu": "Chrupiący wierzch bez smażenia.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z kurczaka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Ryż",
+     "ilosc": "200 g"
+    },
+    {
+     "nazwa": "Ogórek",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Szczypiorek",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Kurczaka pokrój w paski, dopraw papryką słodką.",
+    "Piecz 15 minut w 190°C, w połowie przemieszaj.",
+    "Podaj z ryżem i surówką z ogórka."
+   ]
+  },
+  {
+   "nazwa": "Rosół z kurczaka",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "60 min",
+   "czemu": "Lekki wywar bez tłustego mięsa.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z kurczaka",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Seler",
+     "ilosc": "kawałek"
+    },
+    {
+     "nazwa": "Makaron",
+     "ilosc": "150 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Mięso zalej wodą, gotuj 30 minut, zbierz pianę.",
+    "Dodaj warzywa, gotuj kolejne 25 minut.",
+    "Makaron ugotuj osobno. Posyp natką."
+   ]
+  },
+  {
+   "nazwa": "Kurczak w śmietanie z pieczarkami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": false,
+   "czas": "35 min",
+   "czemu": "Dla reszty rodziny — sycące, ale ciężkie przez śmietanę.",
+   "skladniki": [
+    {
+     "nazwa": "Pierś z kurczaka",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Pieczarki",
+     "ilosc": "300 g"
+    },
+    {
+     "nazwa": "Śmietana",
+     "ilosc": "200 ml"
+    },
+    {
+     "nazwa": "Makaron",
+     "ilosc": "300 g"
+    }
+   ],
+   "kroki": [
+    "Kurczaka podsmaż, dodaj pieczarki.",
+    "Wlej śmietanę, duś 10 minut.",
+    "Podaj z makaronem."
+   ]
+  },
+  {
+   "nazwa": "Wołowina duszona z warzywami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "70 min",
+   "czemu": "Chuda wołowina duszona długo na wodzie — miękka bez tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Chuda wołowina",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Seler",
+     "ilosc": "kawałek"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "700 g"
+    }
+   ],
+   "kroki": [
+    "Mięso pokrój w kostkę, zalej wodą do przykrycia.",
+    "Duś pod przykryciem 50 minut, dolewając wody.",
+    "Dodaj warzywa, duś kolejne 20 minut."
+   ]
+  },
+  {
+   "nazwa": "Zupa z wołowiną i jarzynami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "75 min",
+   "czemu": "Jeden garnek, dużo białka, mało tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Chuda wołowina",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Mięso gotuj w wodzie 50 minut, zbieraj pianę.",
+    "Dodaj pokrojone warzywa, gotuj 20 minut.",
+    "Dopraw, posyp natką."
+   ]
+  },
+  {
+   "nazwa": "Gulasz wołowy",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": false,
+   "czas": "80 min",
+   "czemu": "Dla reszty rodziny — zasmażka i tłustsze mięso.",
+   "skladniki": [
+    {
+     "nazwa": "Chuda wołowina",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Cebula",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Papryka",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "800 g"
+    }
+   ],
+   "kroki": [
+    "Mięso obsmaż z cebulą.",
+    "Podlej wodą, duś 60 minut.",
+    "Dodaj paprykę, dopraw, duś 15 minut."
+   ]
+  },
+  {
+   "nazwa": "Schab pieczony w rękawie",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "60 min",
+   "czemu": "Rękaw trzyma wilgoć — schab nie potrzebuje tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Schab",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "700 g"
+    }
+   ],
+   "kroki": [
+    "Schab natrzyj majerankiem i solą.",
+    "Włóż do rękawa z warzywami, piecz 50 minut w 180°C.",
+    "Odstaw 10 minut przed krojeniem."
+   ]
+  },
+  {
+   "nazwa": "Kotlety schabowe smażone",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": false,
+   "czas": "35 min",
+   "czemu": "Dla reszty rodziny — smażone w tłuszczu, nie dla woreczka.",
+   "skladniki": [
+    {
+     "nazwa": "Schab",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Jajka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Bułka tarta",
+     "ilosc": "100 g"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "800 g"
+    }
+   ],
+   "kroki": [
+    "Schab rozbij, obtocz w jajku i bułce.",
+    "Smaż na rozgrzanym oleju po 4 minuty z każdej strony.",
+    "Podaj z ziemniakami."
+   ]
+  },
+  {
+   "nazwa": "Dorsz z piekarnika z koprem",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "30 min",
+   "czemu": "Ryba biała to najlżejsze białko, jakie jest.",
+   "skladniki": [
+    {
+     "nazwa": "Dorsz",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Koper",
+     "ilosc": "garść"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Cytryna",
+     "ilosc": "1 szt."
+    }
+   ],
+   "kroki": [
+    "Dorsza ułóż w naczyniu, skrop cytryną, posyp koprem.",
+    "Piecz 20 minut w 180°C pod folią.",
+    "Podaj z ziemniakami."
+   ]
+  },
+  {
+   "nazwa": "Mintaj gotowany na parze",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "25 min",
+   "czemu": "Para to najdelikatniejszy sposób na rybę.",
+   "skladniki": [
+    {
+     "nazwa": "Mintaj",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Marchewka",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Natka pietruszki",
+     "ilosc": "garść"
+    }
+   ],
+   "kroki": [
+    "Rybę dopraw solą i cytryną.",
+    "Gotuj na parze 12 minut razem z marchewką.",
+    "Podaj z ziemniakami i natką."
+   ]
+  },
+  {
+   "nazwa": "Łosoś pieczony z warzywami",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "35 min",
+   "czemu": "Łosoś ma tłuszcz, ale dobry — w umiarze mieści się w limicie.",
+   "skladniki": [
+    {
+     "nazwa": "Łosoś",
+     "ilosc": "400 g"
+    },
+    {
+     "nazwa": "Cukinia",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    },
+    {
+     "nazwa": "Cytryna",
+     "ilosc": "1 szt."
+    }
+   ],
+   "kroki": [
+    "Łososia skrop cytryną, ułóż z cukinią.",
+    "Piecz 22 minuty w 180°C.",
+    "Podaj z ziemniakami."
+   ]
+  },
+  {
+   "nazwa": "Sałatka z tuńczykiem na kolację",
+   "pora": [
+    "kolacja"
+   ],
+   "lekki": true,
+   "czas": "15 min",
+   "czemu": "Tuńczyk w sosie własnym — białko bez tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Tuńczyk w sosie własnym",
+     "ilosc": "1 puszka"
+    },
+    {
+     "nazwa": "Sałata",
+     "ilosc": "kilka liści"
+    },
+    {
+     "nazwa": "Pomidory",
+     "ilosc": "2 szt."
+    },
+    {
+     "nazwa": "Ogórek",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Chleb pełnoziarnisty",
+     "ilosc": "2 kromki"
+    }
+   ],
+   "kroki": [
+    "Tuńczyka odsącz.",
+    "Warzywa pokrój, wymieszaj z rybą.",
+    "Skrop cytryną, podaj z chlebem."
+   ]
+  },
+  {
+   "nazwa": "Pulpety rybne z piekarnika",
+   "pora": [
+    "obiad"
+   ],
+   "lekki": true,
+   "czas": "35 min",
+   "czemu": "Pieczone, nie smażone — bez dodatku tłuszczu.",
+   "skladniki": [
+    {
+     "nazwa": "Mintaj",
+     "ilosc": "500 g"
+    },
+    {
+     "nazwa": "Jajka",
+     "ilosc": "1 szt."
+    },
+    {
+     "nazwa": "Płatki owsiane",
+     "ilosc": "3 łyżki"
+    },
+    {
+     "nazwa": "Koper",
+     "ilosc": "garść"
+    },
+    {
+     "nazwa": "Ziemniaki",
+     "ilosc": "600 g"
+    }
+   ],
+   "kroki": [
+    "Rybę zmiel, wymieszaj z jajkiem, płatkami i koprem.",
+    "Uformuj pulpety, piecz 25 minut w 180°C.",
+    "Podaj z ziemniakami."
+   ]
   }
  ]
 }

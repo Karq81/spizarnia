@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 10;
+const WERSJA_DANYCH = 11;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -1691,12 +1691,30 @@ function wspolnyPoczatek(a, b){
 
 /* Szukamy produktu, który już jest w spiżarni. Przy wątpliwościach wolimy
    powiedzieć „nowy produkt” niż po cichu zmienić niewłaściwą rzecz. */
+/* Slowa, ktore same z siebie nic nie znacza. "Piers z indyka" i
+   "Piers z kurczaka" dziela slowo "piers" - i wystarczalo to, zeby
+   aplikacja uznala, ze majacy kurczaka ma takze indyka. Spis, ktory
+   pokazuje produkty, ktorych nie ma, jest gorszy niz zaden. */
+const SLOWA_PUSTE = new Set([
+  'piers','filet','mieso','udziec','udka','kawalek','porcja','porcje',
+  'swiezy','swieza','mrozony','mrozona','naturalny','naturalna',
+  'kostka','plastry','paczka','puszka','sloik','butelka',
+  'pieczony','pieczona','gotowany','gotowana','wedzony','wedzona',
+  'chudy','chuda','pelnoziarnisty','wlasnym','sosie'
+]);
+
 function dopasujProdukt(nazwa){
-  const szukane = naSlowa(nazwa).map(s => ODMIANY[s] || s);
+  const wszystkie = naSlowa(nazwa).map(s => ODMIANY[s] || s);
+  const istotne = wszystkie.filter(s => !SLOWA_PUSTE.has(s));
+  /* Gdy po odsianiu nic nie zostaje (np. sam "filet"), lepiej porownac
+     cale nazwy, niz nie porownac nic. */
+  const szukane = istotne.length ? istotne : wszystkie;
   let najlepszy = null, najlepsza = 0;
 
   for (const p of dane.produkty){
-    const slowa = naSlowa(p.nazwa);
+    const cale = naSlowa(p.nazwa);
+    const waz = cale.filter(s => !SLOWA_PUSTE.has(s));
+    const slowa = (istotne.length && waz.length) ? waz : cale;
     for (const a of slowa){
       for (const b of szukane){
         if (a.length < 3 || b.length < 3) continue;
