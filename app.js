@@ -251,6 +251,7 @@ setInterval(() => { if (kolejka.length) wyslijKolejke(); }, 20000);
 /* Po zmianie osoby wszystko, co od niej zalezy, ma sie przerysowac. */
 function rysujWszystko(){
   rysujProfil();
+  rysujPolki();
   rysujSpizarnie();
   rysujZakupy();
   rysujPosilki();
@@ -361,6 +362,10 @@ async function pobierzWszystko(){
     if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
     if (ust.wariant_przepisow && WARIANTY.some(w => w.id === ust.wariant_przepisow))
       wariant = ust.wariant_przepisow;
+    if (ust.polki){
+      try { const w = JSON.parse(ust.polki); if (Array.isArray(w)) dane.polki = w; }
+      catch(e){ /* zepsuty zapis - poczekalnia startuje pusta */ }
+    }
     if (ust.wagi){
       try { const w = JSON.parse(ust.wagi); if (Array.isArray(w)) dane.wagi = w; }
       catch(e){ /* zepsuty zapis - bez historii wagi */ }
@@ -892,7 +897,7 @@ function pokaz(nazwa){
   $$('.pasek button').forEach(b => b.classList.toggle('akt', b.dataset.widok === nazwa));
   window.scrollTo(0, 0);
   if (nazwa === 'zakupy')    rysujZakupy();
-  if (nazwa === 'spizarnia') rysujSpizarnie();
+  if (nazwa === 'spizarnia'){ rysujSpizarnie(); rysujPolki(); }
   if (nazwa === 'jutro')     rysujPosilki();
   if (nazwa === 'kuchnia'){ poraAkt = null; otwartyPrzepis = null;
                             wczytajPrzepisy().then(rysujPrzepisy); }
@@ -3393,6 +3398,82 @@ function wykresKalorii(){
     'cofniesz się dalej. Dni bez wpisów to przerwy w linii — nie wiemy, ' +
     'co wtedy jedliście, więc nic nie rysuję.</div></div>';
 }
+
+/* ---------------- zdjecie polki ----------------
+
+   Spis tego, co juz stoi w domu, jest zmudny do wklepania. Latwiej
+   pstryknac polke, a produkty dopisac pozniej z tego zdjecia.
+
+   Zdjecie NIE dopisuje niczego samo. Lezy w poczekalni, widoczne dla
+   obojga, dopoki ktos go nie przepisze. Zgadywanie z fotografii, ile
+   czego stoi na polce, konczyloby sie spisem, ktoremu nie mozna ufac -
+   a wtedy caly program traci sens.                                   */
+
+function polkiCzekajace(){
+  return (dane.polki || []).filter(x => !x.wpisane);
+}
+
+async function rysujPolki(){
+  const cel = document.getElementById('polki-czekaja');
+  if (!cel) return;
+
+  const czekaja = polkiCzekajace();
+  if (!czekaja.length){ cel.innerHTML = ''; return; }
+
+  cel.innerHTML =
+    '<div class="polki-karta"><b>' + czekaja.length + ' ' +
+      (czekaja.length === 1 ? 'zdjęcie czeka' : 'zdjęcia czekają') + ' na wpisanie</b>' +
+      '<div class="pod">Napisz mi „sprawdź zdjęcia półek”, a przepiszę z nich ' +
+      'produkty do spiżarni. Same się nie dopiszą.</div>' +
+      '<div class="polki-miniatury">' +
+        czekaja.map(x => '<img data-polka="' + bezpieczny(x.sciezka) + '" alt="półka">').join('') +
+      '</div>' +
+    '</div>';
+
+  if (!db) return;
+  for (const x of czekaja){
+    try{
+      const { data } = await db.storage.from('posilki').createSignedUrl(x.sciezka, 3600);
+      const img = cel.querySelector('[data-polka="' + x.sciezka + '"]');
+      if (img && data && data.signedUrl) img.src = data.signedUrl;
+    }catch(e){ /* miniatura to wygoda, nie warunek dzialania */ }
+  }
+}
+
+const btnPolka = document.getElementById('btn-polka');
+if (btnPolka) btnPolka.onclick = () => $('#plik-polka').click();
+
+const polePolka = document.getElementById('plik-polka');
+if (polePolka) polePolka.onchange = async function(e){
+  const plik = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!plik) return;
+
+  const stan = $('#polka-stan');
+  stan.textContent = 'Przygotowuję zdjęcie…';
+  try{
+    if (!db || !polaczony)
+      throw new Error('nie ma teraz połączenia, a zdjęcie musi polecieć od razu');
+
+    const maly = await zmniejszZdjecie(plik, 1600);   // etykiety maja byc czytelne
+    const sciezka = 'polki/' + jakoData(new Date()) + '/' + nowyId() + '.jpg';
+    const wynik = await db.storage.from('posilki')
+      .upload(sciezka, maly, { contentType: 'image/jpeg' });
+    if (wynik.error) throw wynik.error;
+
+    dane.polki = (dane.polki || []).concat([
+      { sciezka, data: jakoData(new Date()), kto: ktoJa() || null, wpisane: false }
+    ]);
+    dopiszDoKolejki('zapisz', 'ustawienia',
+                    { klucz:'polki', wartosc: JSON.stringify(dane.polki) });
+    zapiszCache();
+    stan.textContent = '✓ Zdjęcie zapisane';
+    setTimeout(() => { stan.textContent = ''; }, 4000);
+    rysujPolki();
+  }catch(err){
+    stan.textContent = 'Nie udało się: ' + (err.message || err);
+  }
+};
 
 /* ---------------- zdjecie posilku ---------------- */
 

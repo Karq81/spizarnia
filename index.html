@@ -370,6 +370,14 @@ ol.kroki li{margin-bottom:7px}
   display:none;align-items:center;justify-content:center;padding:24px}
 .zaslona.widac{display:flex}
 .zaslona-srodek.szeroki{max-width:460px;text-align:left;max-height:100%;overflow:auto}
+#polka-stan{font-size:13px;color:var(--zielen);font-weight:700;margin:7px 0 0;min-height:0}
+#polki-czekaja{margin-top:9px}
+.polki-karta{background:var(--zolty-tlo);border-radius:12px;padding:11px 12px}
+.polki-karta b{display:block;margin-bottom:3px}
+.polki-karta .pod{font-size:12.5px;color:var(--szary);line-height:1.5}
+.polki-miniatury{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.polki-miniatury img{width:62px;height:62px;object-fit:cover;border-radius:9px;
+  border:1px solid var(--linia)}
 .plan-zdanie{font-size:13.5px;line-height:1.55;margin:2px 0 8px}
 .wykres .linia-plan{fill:none;stroke:var(--miedz);stroke-width:2;stroke-dasharray:5 4;
   stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -619,13 +627,18 @@ ol.kroki li{margin-bottom:7px}
     <input class="szukaj" id="szukajka" type="search" placeholder="Szukaj produktu…" autocomplete="off">
     <div id="spizarnia-lista"></div>
     <div style="height:12px"></div>
-    <button class="btn pelny" id="btn-zuzyte">🍽️ Zużyłem — odejmij ze spiżarni</button>
+    <button class="btn glowny pelny" id="btn-dodaj">➕ Dodaj produkt</button>
     <div style="height:8px"></div>
-    <button class="btn glowny pelny" id="btn-dyktuj">🎤 Powiedz, co mamy</button>
+    <button class="btn pelny" id="btn-dyktuj">🎤 Powiedz, co mamy</button>
     <div style="height:8px"></div>
-    <button class="btn pelny" id="btn-dodaj">+ Dodaj produkt</button>
+    <button class="btn pelny" id="btn-polka">📷 Zdjęcie półki — wpiszę z niego</button>
+    <input id="plik-polka" type="file" accept="image/*" capture="environment" hidden>
+    <div id="polka-stan"></div>
+    <div id="polki-czekaja"></div>
     <div style="height:8px"></div>
     <button class="btn pelny" id="btn-szybko">Szybkie wpisywanie wielu produktów</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-zuzyte">🍽️ Zużyłem — odejmij ze spiżarni</button>
   </section>
 
   <!-- ========== ZAKUPY ========== -->
@@ -1121,7 +1134,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=55"></script>
+<script src="app.js?v=56"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
