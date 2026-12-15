@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 20;
+const WERSJA_DANYCH = 21;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -2985,7 +2985,13 @@ function sumaWartosci(pozycje){
 }
 
 const opisWartosci = (s) =>
-  s.kcal + ' kcal · B ' + s.bialko + ' g · T ' + s.tluszcz + ' g · W ' + s.wegle + ' g';
+  s.kcal + ' kcal · białko ' + liczbaPl(s.bialko) + ' g · tłuszcz ' + liczbaPl(s.tluszcz) +
+  ' g · węglowodany ' + liczbaPl(s.wegle) + ' g';
+/* 2.3 -> "2,3", 32.14 -> "32,1" - po polsku i bez dlugich ogonow. */
+function liczbaPl(n){
+  const v = Math.round((Number(n) || 0) * 10) / 10;
+  return String(v).replace('.', ',');
+}
 
 const osoby = () => (dane.osoby && dane.osoby.length) ? dane.osoby : ['Michał', 'Żona'];
 
@@ -3301,7 +3307,7 @@ function rysujPosilki(){
               (x.opis && x.opis !== x.nazwa
                  ? '<div class="co-zjedzone">' + bezpieczny(x.opis) + '</div>' : '') +
               '<div class="pod">' +
-                (sw ? opisWartosci(sw) + (wlasne ? ' · wasze liczby' : '') +
+                (sw ? opisWartosci(sw)  +
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
                     : x.opis ? bezpieczny(x.opis)
                     : x.zdjecie ? 'zdjęcie talerza'
