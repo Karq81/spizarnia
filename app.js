@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 22;
+const WERSJA_DANYCH = 23;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3669,10 +3669,11 @@ async function pokazMiniatury(){
    zafalszowaloby mu dzien. */
 
 const PORY_POSILKU = [
-  { id:'Śniadanie',  ikona:'🌅' },
-  { id:'Obiad',      ikona:'🍲' },
-  { id:'Kolacja',    ikona:'🌙' },
-  { id:'Przekąska',  ikona:'🍎' }
+  { id:'Śniadanie',         ikona:'🌅' },
+  { id:'Drugie śniadanie',  ikona:'🥪' },
+  { id:'Obiad',             ikona:'🍲' },
+  { id:'Podwieczorek',      ikona:'🍎' },
+  { id:'Kolacja',           ikona:'🌙' }
 ];
 let czPora = 'Śniadanie';
 let czKto  = null;          // null = wspolne
@@ -3681,10 +3682,11 @@ let czPrzepis = '';         // nazwa potrawy wybranej z Kuchni
 
 function poraPoGodzinie(){
   const g = new Date().getHours();
-  if (g < 11) return 'Śniadanie';
+  if (g < 9)  return 'Śniadanie';
+  if (g < 12) return 'Drugie śniadanie';
   if (g < 16) return 'Obiad';
-  if (g < 22) return 'Kolacja';
-  return 'Przekąska';
+  if (g < 18) return 'Podwieczorek';
+  return 'Kolacja';
 }
 
 /* Posilki z poprzednich dni - zeby to samo wpisac jednym stuknieciem.
@@ -3695,6 +3697,7 @@ function wczesniejszePosilki(){
     .filter(x => !x.zestaw && x.dzien && x.dzien < wybranyDzien
               && (czKto === null || !x.osoba || x.osoba === czKto)
               && (x.opis || x.nazwa))
+    .filter(x => (x.pora || '') === czPora)
     .sort((a, b) => String(b.dzien).localeCompare(String(a.dzien)))
     .filter(x => {
       const k = bezOgonkow(String((x.opis || '') + '|' + x.nazwa)).toLowerCase();
@@ -3706,6 +3709,8 @@ function wczesniejszePosilki(){
 function rysujWczesniejsze(){
   const lista = wczesniejszePosilki();
   $('#cz-wczesniej-blok').style.display = lista.length ? '' : 'none';
+  $('#cz-wczesniej-tytul').textContent =
+    'Ostatnio na: ' + czPora.toLowerCase() + ' — stuknij, żeby wpisać to samo';
   $('#cz-wczesniej').innerHTML = lista.map(x => {
     const kiedy = zData(x.dzien).toLocaleDateString('pl-PL', { weekday:'short', day:'numeric', month:'numeric' });
     return '<button class="cz-wcz" data-cz-kopia="' + x.id + '">' +
@@ -3741,7 +3746,8 @@ function rysujCoZjedli(){
   /* Lista z Kuchni, zawezona do wybranej pory. Pelna lista 31 potraw
      przy sniadaniu to szukanie, a nie wybieranie. */
   const klucz = { 'Śniadanie':'sniadanie', 'Obiad':'obiad',
-                  'Kolacja':'kolacja', 'Przekąska':'deser' }[czPora];
+                  'Kolacja':'kolacja', 'Przekąska':'deser',
+                  'Drugie śniadanie':'sniadanie', 'Podwieczorek':'deser' }[czPora];
   const pasuje = (pr) => !pr.pora || !pr.pora.length ||
     pr.pora.some(x => bezOgonkow(String(x)) === klucz);
   const zKuchni = (typeof PRZEPISY !== 'undefined' ? PRZEPISY : []).filter(pasuje);
