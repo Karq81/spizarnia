@@ -24,12 +24,37 @@ const KATEGORIE = {
   inne:       'Inne'
 };
 const KOLEJNOSC = ['lodowka','drzwi','warzywa','zamrazarka','szafka','chemia','inne'];
-/* Kolejnosc alejek - tak zwykle idzie sie przez sklep: od warzyw przy
-   wejsciu, wzdluz chlodni, przez srodkowe regaly, do chemii przed kasa.
-   To tylko punkt wyjscia: kazdy sklep jest inny, wiec da sie to przestawic
-   w trybie Sklep, a ustawienie jest wspolne dla obu telefonow. */
-let SCIEZKA = ['warzywa','pieczywo','nabial','mieso','ryby','mrozonki',
-               'sypkie','konserwy','slodycze','napoje','chemia','inne'];
+/* Sklepy i sciezki po nich.
+
+   Kolejnosc alejek rozni sie miedzy sieciami, a nawet miedzy sklepami tej
+   samej sieci. To, co tu jest, to punkt wyjscia - po pierwszych zakupach
+   wystarczy poprzestawiac strzalkami i zostanie juz na zawsze.
+
+   O Lidlu udalo sie znalezc dwie rzeczy: alejki biegna wzdluz sklepu, a
+   lady chlodnicze stoja na jego koncu; pieczywo wiekszosc marketow stawia
+   dzis przy wyjsciu. Dlatego u Lidla nabial i miesa sa daleko, a pieczywo
+   na samym koncu. O Penny i Aldi nic pewnego nie znalazlem - tam kolejnosc
+   jest po prostu rozsadna i czeka na poprawienie. */
+
+const SKLEPY = [
+  { id:'lidl',  nazwa:'Lidl'  },
+  { id:'penny', nazwa:'Penny' },
+  { id:'aldi',  nazwa:'Aldi'  }
+];
+
+const SCIEZKI_DOMYSLNE = {
+  lidl:  ['warzywa','sypkie','konserwy','slodycze','chemia','napoje',
+          'nabial','mieso','ryby','mrozonki','pieczywo','inne'],
+  penny: ['warzywa','pieczywo','nabial','mieso','ryby','mrozonki',
+          'sypkie','konserwy','slodycze','napoje','chemia','inne'],
+  aldi:  ['warzywa','pieczywo','sypkie','konserwy','slodycze','chemia',
+          'napoje','nabial','mieso','ryby','mrozonki','inne']
+};
+
+let SCIEZKI  = JSON.parse(JSON.stringify(SCIEZKI_DOMYSLNE));
+let sklepAkt = 'lidl';
+
+const sciezka = () => SCIEZKI[sklepAkt] || SCIEZKI_DOMYSLNE.lidl;
 
 const NAZWY_ALEJEK = {
   warzywa:'Warzywa i owoce', pieczywo:'Pieczywo', nabial:'Nabiał',
@@ -268,12 +293,14 @@ async function pobierzWszystko(){
     const ust = {};
     for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
     dane.zasady = ust.zasady || dane.zasady || '';
-    if (ust.sciezka){
+    if (ust.sciezki){
       try {
-        const s = JSON.parse(ust.sciezka);
-        if (Array.isArray(s) && s.length) SCIEZKA = s;
-      } catch(e){ /* zepsuty zapis - zostaje domyslna kolejnosc */ }
+        const s = JSON.parse(ust.sciezki);
+        for (const sk of SKLEPY)
+          if (Array.isArray(s[sk.id]) && s[sk.id].length) SCIEZKI[sk.id] = s[sk.id];
+      } catch(e){ /* zepsuty zapis - zostaja domyslne kolejnosci */ }
     }
+    if (ust.sklep && SKLEPY.some(s => s.id === ust.sklep)) sklepAkt = ust.sklep;
     polaczony = true;
     zapiszCache();
     $('#zasady').value = dane.zasady;
@@ -1467,6 +1494,7 @@ async function otworzSkaner(){
   skanPauza = false; ostatniKod = ''; czekajacyKod = null;
   wzieteTeraz = new Map();
   $('#skaner-panel').style.display = 'none';
+  rysujWyborSklepu();
   rysujListeSklepowa();
   mowSkanerem('Przyłóż kod kreskowy…');
 
@@ -1724,7 +1752,7 @@ function rysujListeSklepowa(){
     return;
   }
 
-  const kolejnosc = [...SCIEZKA, 'inne'];
+  const kolejnosc = [...sciezka(), 'inne'];
   let html = '';
   for (const al of kolejnosc.filter((v,i,t) => t.indexOf(v) === i)){
     const grupa = pozycje.filter(p => p.alejka === al);
@@ -1796,21 +1824,54 @@ $('#sk-lista').onclick = (e) => {
 /* ---------------- kolejnosc alejek ---------------- */
 
 function rysujSciezke(){
-  $('#sciezka-lista').innerHTML = SCIEZKA.map((al, i) =>
+  $('#sciezka-lista').innerHTML = sciezka().map((al, i) =>
     '<div class="sciezka-poz">' +
       '<span class="nm">' + (i + 1) + '. ' + bezpieczny(nazwaAlejki(al)) + '</span>' +
       '<button data-gora="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="wyżej">▲</button>' +
-      '<button data-dol="'  + i + '"' + (i === SCIEZKA.length - 1 ? ' disabled' : '') + ' aria-label="niżej">▼</button>' +
+      '<button data-dol="'  + i + '"' + (i === sciezka().length - 1 ? ' disabled' : '') + ' aria-label="niżej">▼</button>' +
     '</div>').join('');
 }
 
 function przestawAlejke(i, o){
+  const s = sciezka();
   const j = i + o;
-  if (j < 0 || j >= SCIEZKA.length) return;
-  [SCIEZKA[i], SCIEZKA[j]] = [SCIEZKA[j], SCIEZKA[i]];
+  if (j < 0 || j >= s.length) return;
+  [s[i], s[j]] = [s[j], s[i]];
   rysujSciezke();
-  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'sciezka', wartosc: JSON.stringify(SCIEZKA) });
+  zapiszSciezki();
 }
+
+function zapiszSciezki(){
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'sciezki', wartosc: JSON.stringify(SCIEZKI) });
+}
+
+/* Wybor sklepu - ten sam pasek w sklepie i w edytorze kolejnosci. */
+function rysujWyborSklepu(){
+  const html = SKLEPY.map(s =>
+    '<button data-sklep="' + s.id + '"' + (s.id === sklepAkt ? ' class="akt"' : '') + '>' +
+      bezpieczny(s.nazwa) + '</button>').join('');
+  const a = $('#sk-sklepy'), b = $('#sciezka-sklepy');
+  if (a) a.innerHTML = html;
+  if (b) b.innerHTML = html;
+}
+
+function wybierzSklep(id){
+  if (!SKLEPY.some(s => s.id === id)) return;
+  sklepAkt = id;
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'sklep', wartosc: id });
+  rysujWyborSklepu();
+  rysujListeSklepowa();
+  if ($('#sciezka-edytor').style.display !== 'none') rysujSciezke();
+}
+
+$('#sk-sklepy').onclick = (e) => {
+  const b = e.target.closest('[data-sklep]');
+  if (b) wybierzSklep(b.dataset.sklep);
+};
+$('#sciezka-sklepy').onclick = (e) => {
+  const b = e.target.closest('[data-sklep]');
+  if (b) wybierzSklep(b.dataset.sklep);
+};
 
 $('#sciezka-lista').onclick = (e) => {
   const g = e.target.closest('[data-gora]');
@@ -1823,5 +1884,5 @@ $('#btn-sciezka').onclick = () => {
   const b = $('#sciezka-edytor');
   const widac = b.style.display !== 'none';
   b.style.display = widac ? 'none' : 'block';
-  if (!widac) rysujSciezke();
+  if (!widac){ rysujWyborSklepu(); rysujSciezke(); }
 };

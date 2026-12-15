@@ -222,6 +222,15 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sk-gora button{border:0;background:#f7f3ea;color:#2b2a26;font:inherit;font-weight:700;
   padding:8px 15px;border-radius:999px;cursor:pointer}
 
+.sk-sklepy{flex:none;display:flex;gap:7px;padding:9px 12px;background:var(--tlo);
+  border-bottom:1px solid var(--linia);overflow-x:auto;scrollbar-width:none}
+.sk-sklepy::-webkit-scrollbar{display:none}
+.sk-sklepy button{flex:1;min-width:84px;border:1px solid var(--linia);background:var(--karta);
+  color:var(--szary);border-radius:999px;padding:9px 14px;font:inherit;font-size:14.5px;
+  font-weight:700;cursor:pointer;white-space:nowrap}
+.sk-sklepy button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.sk-sklepy.w-karcie{background:transparent;border:0;padding:0 0 10px}
+
 .sk-oko{flex:none;position:relative;height:30vh;max-height:230px;min-height:130px;background:#000;overflow:hidden}
 .sk-oko video{width:100%;height:100%;object-fit:cover;display:block}
 .sk-ramka{position:absolute;left:10%;right:10%;top:28%;height:38%;
@@ -341,9 +350,11 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
       <div id="sciezka-edytor" style="display:none">
         <div style="height:10px"></div>
         <div class="notka">
-          Tak idziecie przez sklep. Ustaw to raz pod swój sklep, a lista zakupów
-          zawsze ułoży się w tej kolejności — żeby nie wracać po nic.
+          Każdy sklep ma własną kolejność. Wybierz sklep, poprzestawiaj strzałkami
+          tak, jak przez niego idziecie — a lista zakupów zawsze ułoży się w tej
+          kolejności. Ustawienie jest wspólne dla obu telefonów.
         </div>
+        <div class="sk-sklepy w-karcie" id="sciezka-sklepy"></div>
         <div id="sciezka-lista"></div>
       </div>
     </div>
@@ -447,6 +458,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <span class="licz" id="sk-licznik"></span>
     <button id="skaner-zamknij">Gotowe</button>
   </div>
+
+  <div class="sk-sklepy" id="sk-sklepy"></div>
 
   <div class="sk-oko">
     <video id="skaner-obraz" playsinline muted autoplay></video>
@@ -613,6 +626,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
