@@ -463,6 +463,7 @@ function otworzProdukt(id){
   $('#p-ilosc').value = edytowany ? edytowany.ilosc : 1;
   $('#p-min').value   = edytowany ? (edytowany.minimum ?? 0) : 0;
   $('#p-dieta').value = edytowany ? (edytowany.dieta || '') : '';
+  $('#p-kod').value       = edytowany ? (edytowany.kod || '') : '';
   $('#p-trwalosc').value  = edytowany ? (edytowany.trwalosc ?? '') : '';
   $('#p-wstawiono').value = edytowany ? String(edytowany.wstawiono || dzisiaj()).slice(0,10) : dzisiaj();
   $('#p-usun').style.display = edytowany ? '' : 'none';
@@ -484,6 +485,7 @@ $('#p-zapisz').onclick = () => {
     ilosc:   Math.max(0, Number($('#p-ilosc').value) || 0),
     minimum: Math.max(0, Number($('#p-min').value)   || 0),
     dieta:   $('#p-dieta').value || null,
+    kod:       ($('#p-kod').value || '').trim() || null,
     trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa),
     wstawiono: $('#p-wstawiono').value || dzisiaj()
   };
@@ -1385,3 +1387,232 @@ $('#przel-zakupy').onclick = (e) => {
   $('#tryb-lista').style.display = sklep ? 'none' : 'block';
   if (sklep){ rysujDzialy(); rysujKafelki(); }
 };
+
+/* ======================================================================
+   SKANER KODOW KRESKOWYCH
+
+   Zamysl: skanujesz w sklepie to, co wkladasz do wozka. Rzecz schodzi
+   z listy zakupow i od razu ladunie w spizarni ze swiezym licznikiem dni.
+
+   Kod nieznany? Pytamy raz, zapamietujemy na zawsze - nastepnym razem
+   rozpoznaje sie natychmiast, nawet bez zasiegu. Z kazdym zakupem
+   aplikacja zna Was coraz lepiej.
+
+   Nazwe nieznanego kodu podpowiada otwarta baza Open Food Facts, ale to
+   tylko podpowiedz: ostatnie slowo zawsze ma czlowiek.
+   ====================================================================== */
+
+let strumien = null;        // obraz z aparatu
+let czytnikZX = null;       // zapasowy czytnik, gdyby telefon nie mial wbudowanego
+let skanPauza = false;
+let ostatniKod = '', ostatniCzas = 0;
+let czekajacyKod = null;
+
+const FORMATY = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf'];
+
+function mowSkanerem(tekst, dobrze){
+  const d = $('#skaner-info');
+  d.innerHTML = tekst;
+  d.classList.toggle('dobrze', !!dobrze);
+}
+
+function zadrgaj(ms){ try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} }
+
+async function otworzSkaner(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return alert('Ta przeglądarka nie daje dostępu do aparatu.\n\nSpróbuj w Chrome.');
+
+  try {
+    strumien = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false
+    });
+  } catch (e){
+    return alert('Nie dostałem dostępu do aparatu.\n\nPozwól stronie używać aparatu i spróbuj jeszcze raz.');
+  }
+
+  const v = $('#skaner-obraz');
+  v.srcObject = strumien;
+  try { await v.play(); } catch(e){}
+
+  $('#skaner').classList.add('akt');
+  skanPauza = false; ostatniKod = ''; czekajacyKod = null;
+  $('#skaner-panel').style.display = 'none';
+  mowSkanerem('Przyłóż kod kreskowy do ramki…');
+
+  if ('BarcodeDetector' in window){
+    let det;
+    try { det = new window.BarcodeDetector({ formats: FORMATY }); }
+    catch(e){ det = new window.BarcodeDetector(); }
+    const petla = async () => {
+      if (!strumien) return;
+      if (!skanPauza){
+        try {
+          const kody = await det.detect(v);
+          if (kody && kody.length) obsluzKod(String(kody[0].rawValue || '').trim());
+        } catch(e){ /* klatka nie do odczytania - trudno */ }
+      }
+      setTimeout(() => requestAnimationFrame(petla), 120);
+    };
+    petla();
+  } else {
+    mowSkanerem('Przygotowuję czytnik…');
+    try {
+      await wczytajSkrypt('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+      czytnikZX = new window.ZXing.BrowserMultiFormatReader();
+      czytnikZX.decodeFromStream(strumien, v, (wynik) => {
+        if (wynik && !skanPauza) obsluzKod(String(wynik.getText() || '').trim());
+      });
+      mowSkanerem('Przyłóż kod kreskowy do ramki…');
+    } catch(e){
+      mowSkanerem('Nie udało się uruchomić czytnika kodów.');
+    }
+  }
+}
+
+function wczytajSkrypt(adres){
+  return new Promise((ok, zle) => {
+    const s = document.createElement('script');
+    s.src = adres; s.onload = ok; s.onerror = zle;
+    document.head.appendChild(s);
+  });
+}
+
+function zamknijSkaner(){
+  skanPauza = true;
+  try { czytnikZX && czytnikZX.reset(); } catch(e){}
+  czytnikZX = null;
+  if (strumien){ strumien.getTracks().forEach(t => t.stop()); strumien = null; }
+  $('#skaner-obraz').srcObject = null;
+  $('#skaner').classList.remove('akt');
+  $('#skaner-panel').style.display = 'none';
+  rysujSpizarnie(); rysujZakupy();
+  if (typeof rysujKafelki === 'function' && $('#tryb-sklep').style.display !== 'none') rysujKafelki();
+}
+
+/* --- co robimy z odczytanym kodem --- */
+
+function obsluzKod(kod){
+  if (!kod || kod.length < 6) return;
+  const teraz = Date.now();
+  if (kod === ostatniKod && teraz - ostatniCzas < 2500) return;   // ten sam kod pod aparatem
+  ostatniKod = kod; ostatniCzas = teraz;
+
+  const p = dane.produkty.find(x => x.kod === kod);
+  if (p) return przyjmijSztuke(p);
+
+  skanPauza = true;
+  czekajacyKod = kod;
+  mowSkanerem('Nieznany kod. Sprawdzam…');
+  zadrgaj(40);
+  pokazPanelKodu(kod);
+}
+
+/* Rzecz wedruje do wozka: +1 w spizarni, znika z listy zakupow. */
+function przyjmijSztuke(p){
+  p.ilosc = Math.round((Number(p.ilosc) + 1) * 100) / 100;
+  p.chce_kupic = false;
+  p.kupione = false;
+  p.wstawiono = dzisiaj();
+  if (!p.trwalosc) p.trwalosc = zgadnijTrwalosc(p.nazwa);
+  dopiszDoKolejki('zapisz', 'produkty', p);
+
+  // jesli ta sama rzecz byla dopisana recznie na liscie - sprzatamy dopisek
+  const d = dane.dopiski.find(x => bezOgonkow(x.nazwa) === bezOgonkow(p.nazwa));
+  if (d){ dane.dopiski = dane.dopiski.filter(x => x !== d); dopiszDoKolejki('skasuj', 'dopiski', d); }
+
+  zadrgaj(70);
+  mowSkanerem('✓ <b>' + bezpieczny(p.nazwa) + '</b> — macie teraz ' +
+              ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka), true);
+  odswiezLicznik();
+}
+
+/* --- panel dla nieznanego kodu --- */
+
+async function pokazPanelKodu(kod){
+  $('#panel-kod').textContent = 'kod ' + kod;
+  $('#panel-nazwa').value = '';
+  $('#panel-tytul').textContent = 'Nowa rzecz';
+
+  $('#panel-dzial').innerHTML = KOLEJNOSC
+    .map(k => '<option value="' + k + '">' + KATEGORIE[k] + '</option>').join('');
+  $('#panel-dzial').value = 'szafka';
+
+  $('#panel-istniejacy').innerHTML = '<option value="">— to jest coś nowego —</option>' +
+    [...dane.produkty].sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'))
+      .map(p => '<option value="' + p.id + '">' + bezpieczny(p.nazwa) + '</option>').join('');
+  $('#panel-istniejacy').value = '';
+
+  $('#skaner-panel').style.display = 'block';
+
+  // podpowiedz z otwartej bazy produktow
+  try {
+    const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(kod) +
+      '.json?fields=product_name,product_name_pl,brands,quantity', { headers: { 'Accept':'application/json' } });
+    const d = await r.json();
+    if (d && d.status === 1 && d.product){
+      const nazwa = (d.product.product_name_pl || d.product.product_name || '').trim();
+      const marka  = (d.product.brands || '').split(',')[0].trim();
+      if (nazwa && !$('#panel-nazwa').value){
+        $('#panel-nazwa').value = marka && !nazwa.toLowerCase().includes(marka.toLowerCase())
+          ? nazwa + ' ' + marka : nazwa;
+        mowSkanerem('Podpowiedź z otwartej bazy produktów — popraw, jeśli trzeba.');
+      }
+    } else {
+      mowSkanerem('Tego kodu nie ma w otwartej bazie. Nazwij to po swojemu.');
+    }
+  } catch(e){
+    mowSkanerem('Brak zasięgu — nazwij to po swojemu, zapamiętam.');
+  }
+}
+
+$('#panel-istniejacy').onchange = function(){
+  const wybrany = this.value;
+  $('#panel-nazwa').disabled = !!wybrany;
+  $('#panel-dzial').disabled = !!wybrany;
+  $('#panel-zapisz').textContent = wybrany ? 'To właśnie to' : 'Dodaj do spiżarni';
+};
+
+$('#panel-zapisz').onclick = () => {
+  const kod = czekajacyKod;
+  if (!kod) return;
+
+  const id = $('#panel-istniejacy').value;
+  if (id){
+    const p = dane.produkty.find(x => x.id === id);
+    if (p){ p.kod = kod; przyjmijSztuke(p); }
+  } else {
+    const nazwa = ($('#panel-nazwa').value || '').trim();
+    if (!nazwa) return alert('Napisz, co to jest — zapamiętam ten kod na zawsze.');
+    const w = {
+      id: nowyId(), nazwa, kod,
+      kategoria: $('#panel-dzial').value || 'szafka',
+      jednostka: 'szt.', ilosc: 1, minimum: 1, dieta: null,
+      kupione: false, chce_kupic: false,
+      trwalosc: zgadnijTrwalosc(nazwa), wstawiono: dzisiaj()
+    };
+    dane.produkty.push(w);
+    dopiszDoKolejki('zapisz', 'produkty', w);
+    const d = dane.dopiski.find(x => bezOgonkow(x.nazwa) === bezOgonkow(nazwa));
+    if (d){ dane.dopiski = dane.dopiski.filter(x => x !== d); dopiszDoKolejki('skasuj', 'dopiski', d); }
+    zadrgaj(70);
+    mowSkanerem('✓ <b>' + bezpieczny(nazwa) + '</b> — zapamiętane i w spiżarni', true);
+    odswiezLicznik();
+  }
+
+  zamknijPanelKodu();
+};
+
+$('#panel-pomin').onclick = () => { mowSkanerem('Pominięte. Skanuj dalej…'); zamknijPanelKodu(); };
+
+function zamknijPanelKodu(){
+  $('#skaner-panel').style.display = 'none';
+  $('#panel-nazwa').disabled = false;
+  $('#panel-dzial').disabled = false;
+  $('#panel-zapisz').textContent = 'Dodaj do spiżarni';
+  czekajacyKod = null;
+  ostatniCzas = Date.now();     // zeby ten sam kod nie wskoczyl od razu znowu
+  skanPauza = false;
+}
+
+$('#btn-skanuj').onclick    = otworzSkaner;
+$('#skaner-zamknij').onclick = zamknijSkaner;
