@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 23;
+const WERSJA_DANYCH = 24;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3183,7 +3183,7 @@ function przypomnienieMealPrep(){
 
 const KOLEJNOSC_POR = {
   'Kawa':0, 'Śniadanie':1, 'Drugie śniadanie':2, 'Obiad':3,
-  'Podwieczorek':4, 'Przekąska':4, 'Kolacja':5
+  'Kolacja':5, 'Podwieczorek':6, 'Przekąska':6
 };
 
 function poraPosilku(x){
@@ -3193,8 +3193,8 @@ function poraPosilku(x){
   if (z && z.pora && KOLEJNOSC_POR[z.pora] != null) return KOLEJNOSC_POR[z.pora];
 
   const n = bezOgonkow(String(x.nazwa || ''));
+  if (/przekask|podwieczor/.test(n)) return 6;
   if (/kolacj/.test(n))            return 5;
-  if (/przekask|podwieczor/.test(n)) return 4;
   if (/obiad|makaron|zupa|kotlet/.test(n)) return 3;
   if (/drugie sniadanie|owsiank/.test(n))  return 2;
   if (/sniadani|kanapk|jajecznic/.test(n)) return 1;
@@ -3672,8 +3672,8 @@ const PORY_POSILKU = [
   { id:'Śniadanie',         ikona:'🌅' },
   { id:'Drugie śniadanie',  ikona:'🥪' },
   { id:'Obiad',             ikona:'🍲' },
-  { id:'Podwieczorek',      ikona:'🍎' },
-  { id:'Kolacja',           ikona:'🌙' }
+  { id:'Kolacja',           ikona:'🌙' },
+  { id:'Podwieczorek',      ikona:'🍎' }
 ];
 let czPora = 'Śniadanie';
 let czKto  = null;          // null = wspolne
@@ -3684,9 +3684,9 @@ function poraPoGodzinie(){
   const g = new Date().getHours();
   if (g < 9)  return 'Śniadanie';
   if (g < 12) return 'Drugie śniadanie';
-  if (g < 16) return 'Obiad';
-  if (g < 18) return 'Podwieczorek';
-  return 'Kolacja';
+  if (g < 17) return 'Obiad';
+  if (g < 21) return 'Kolacja';
+  return 'Podwieczorek';
 }
 
 /* Posilki z poprzednich dni - zeby to samo wpisac jednym stuknieciem.
