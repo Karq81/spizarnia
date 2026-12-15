@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 7;
+const WERSJA_DANYCH = 8;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -329,6 +329,8 @@ async function pobierzWszystko(){
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
     if (ust.godzina_resetu) dane.godzinaResetu = Number(ust.godzina_resetu) || 16;
     if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
+    if (ust.wariant_przepisow && WARIANTY.some(w => w.id === ust.wariant_przepisow))
+      wariant = ust.wariant_przepisow;
     if (ust.profile){
       try { const p = JSON.parse(ust.profile); if (p && typeof p === 'object') dane.profile = p; }
       catch(e){ /* zepsuty zapis - bez celow */ }
@@ -2844,6 +2846,19 @@ const PORY = [
 ];
 /* null = ekran wyboru pory. Po wejsciu w Kuchnie nikt nie chce patrzec
    na dwadziescia przepisow naraz - najpierw mowi sie, co to za posilek. */
+/* Lekkie = niskotluszczowe, wedlug zasad z zakladki Dieta. Zwykle =
+   normalny posilek dla calej rodziny. Wybor jest wspolny dla obu
+   telefonow i trzyma sie miedzy wejsciami. */
+let wariant = 'lekkie';           // lekkie | zwykle | wszystkie
+const WARIANTY = [
+  { id:'lekkie',    nazwa:'🍃 Lekkie',    opis:'niskotłuszczowe' },
+  { id:'zwykle',    nazwa:'🍽️ Zwykłe',    opis:'dla całej rodziny' },
+  { id:'wszystkie', nazwa:'Wszystkie',   opis:'' }
+];
+const pasujeWariant = (pr) =>
+  wariant === 'wszystkie' ? true :
+  wariant === 'lekkie'    ? pr.lekki !== false : pr.lekki === false;
+
 let poraAkt = null;
 let tylkoWykonalne = false;
 let otwartyPrzepis = null;
@@ -2890,6 +2905,37 @@ function skalujIlosc(tekst, mnoznik){
   return t + ' ×' + String(krotnosc).replace('.', ',');
 }
 
+/* Ile komu naklada sie na talerz. Michal je wiecej niz zona - ich
+   wlasna proporcja to 60/40. Kazda dodatkowa osoba dostaje porcje
+   posrednia, dzieki czemu talerz Michala wyglada tak samo niezaleznie
+   od tego, ile osob siada do stolu. */
+const WAGA_TALERZA = { 'Michał': 1.2, 'Żona': 0.8 };
+const wagaOsoby = (kto) => WAGA_TALERZA[kto] || 1;
+
+function talerze(){
+  const lista = osoby().slice();
+  const ilu = Math.max(1, ileOsob);
+  while (lista.length < ilu) lista.push('Dziecko ' + (lista.length - osoby().length + 1));
+  const biorace = lista.slice(0, ilu);
+  const suma = biorace.reduce((s, k) => s + wagaOsoby(k), 0);
+  return biorace.map(k => ({ kto: k, udzial: wagaOsoby(k) / suma }));
+}
+
+/* Rozklad na talerze liczy sie TYLKO z tego, co da sie zwazyc.
+   "Peczek kopru" i "olej do smazenia" nie maja gramatury, wiec ida
+   osobno jako "do smaku" - zmyslanie ich wagi byloby gorsze niz
+   powiedzenie wprost, ze ich nie licze. */
+function naTalerze(pr, mnoznik){
+  const wazone = [], doSmaku = [];
+  for (const s of pr.skladniki){
+    const m = String(s.ile || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
+    if (m) wazone.push({ nazwa: s.nazwa, ile: Number(m[1].replace(',', '.')) * mnoznik,
+                         jedn: m[2].toLowerCase() });
+    else doSmaku.push(s.nazwa + ' — ' + skalujIlosc(s.ile, mnoznik));
+  }
+  return { wazone, doSmaku };
+}
+
 const odmianaOsob = (n) =>
   n === 1 ? 'osobę' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'osoby' : 'osób';
 
@@ -2915,13 +2961,20 @@ function ocenPrzepis(pr){
 }
 
 function rysujPrzepisy(){
+
+  const paskiWariantu = '<div class="wariant">' +
+    WARIANTY.map(w => '<button data-wariant="' + w.id + '"' +
+      (w.id === wariant ? ' class="akt"' : '') + '>' + w.nazwa +
+      (w.opis ? '<span>' + w.opis + '</span>' : '') + '</button>').join('') +
+  '</div>';
+
   /* ---- ekran wyboru pory ---- */
   if (!poraAkt){
     $('#przepisy-wybor').style.display = '';
     $('#przepisy-widok').style.display = 'none';
 
-    $('#przepisy-wybor').innerHTML = PORY.map(p => {
-      const w = PRZEPISY.filter(x => (x.pora || []).includes(p.id));
+    $('#przepisy-wybor').innerHTML = paskiWariantu + PORY.map(p => {
+      const w = PRZEPISY.filter(x => (x.pora || []).includes(p.id) && pasujeWariant(x));
       const gotowe = w.filter(x => !ocenPrzepis(x).length).length;
       return '<button class="kafel-pory" data-pora="' + p.id + '">' +
         '<span class="kafel-ikona">' + p.ikona + '</span>' +
@@ -2942,7 +2995,7 @@ function rysujPrzepisy(){
   $('#przepisy-widok').style.display = '';
 
   const pora = PORY.find(p => p.id === poraAkt) || { nazwa:'Przepisy', ikona:'' };
-  const lista = PRZEPISY.filter(pr => (pr.pora || []).includes(poraAkt))
+  const lista = PRZEPISY.filter(pr => (pr.pora || []).includes(poraAkt) && pasujeWariant(pr))
     .map(pr => ({ pr, brak: ocenPrzepis(pr) }))
     .sort((a,b) => a.brak.length - b.brak.length || a.pr.czas - b.pr.czas);
 
@@ -2953,7 +3006,7 @@ function rysujPrzepisy(){
     '<button id="przepisy-wstecz">‹ Pory dnia</button>' +
     '<div>' + pora.ikona + ' ' + pora.nazwa + '</div>';
 
-  $('#przepisy-filtry').innerHTML =
+  $('#przepisy-filtry').innerHTML = paskiWariantu +
     '<button data-wykonalne="0"' + (!tylkoWykonalne ? ' class="akt"' : '') +
       '>Pokaż wszystkie <span>' + lista.length + '</span></button>' +
     '<button data-wykonalne="1"' + (tylkoWykonalne ? ' class="akt"' : '') +
@@ -2961,25 +3014,36 @@ function rysujPrzepisy(){
 
   if (!widoczne.length){
     $('#przepisy-lista').innerHTML =
-      '<div class="pusto">Z tego, co macie wpisane, nic tu nie wychodzi.<br>' +
-      'Przełącz na „Pokaż wszystkie” — brakujące składniki może i macie w domu, ' +
-      'tylko nie ma ich jeszcze w spiżarni.</div>';
+      '<div class="pusto">' +
+      (lista.length
+        ? 'Z tego, co macie wpisane, nic tu nie wychodzi.<br>' +
+          'Przełącz na „Pokaż wszystkie” — brakujące składniki może i macie w domu, ' +
+          'tylko nie ma ich jeszcze w spiżarni.'
+        : 'Nie mam tu jeszcze nic w wariancie „' +
+          (WARIANTY.find(w => w.id === wariant) || {}).nazwa + '”.<br>' +
+          'Przełącz wariant na górze.') +
+      '</div>';
     return;
   }
 
   $('#przepisy-lista').innerHTML = widoczne.map(({pr, brak}) => {
     const otwarty = otwartyPrzepis === pr.nazwa;
     const inne = (pr.pora || []).filter(x => x !== poraAkt);
-    const znaczki = inne.length
-      ? '<span class="pora-zn">też na: ' +
-        inne.map(x => (PORY.find(p => p.id === x) || {nazwa:x}).nazwa.toLowerCase()).join(', ') +
-        '</span>' : '';
+    /* W "Wszystkie" musi byc widac, co jest czym - inaczej latwo wziac
+       zapiekanke z boczkiem za lekki obiad. */
+    const znaczki =
+      (pr.lekki === false ? '<span class="zn-zwykly">zwykły</span>'
+                          : '<span class="zn-lekki">lekki</span>') +
+      (inne.length
+        ? '<span class="pora-zn">też na: ' +
+          inne.map(x => (PORY.find(p => p.id === x) || {nazwa:x}).nazwa.toLowerCase()).join(', ') +
+          '</span>' : '');
 
     return '<div class="przepis' + (otwarty ? ' otwarty' : '') + '">' +
       '<button class="przepis-glowa" data-przepis="' + bezpieczny(pr.nazwa) + '">' +
         '<div class="przepis-nazwa">' + bezpieczny(pr.nazwa) + '</div>' +
         '<div class="przepis-pod">' + pr.czas + ' min · ' + bezpieczny(pr.czemu) + '</div>' +
-        (znaczki ? '<div class="pory-wiersz">' + znaczki + '</div>' : '') +
+        '<div class="pory-wiersz">' + znaczki + '</div>' +
         (brak.length
           ? '<div class="przepis-brak">Nie wpisane w spiżarni: ' + bezpieczny(brak.join(', ')) + '</div>'
           : '<div class="przepis-ok">✓ Macie wszystko</div>') +
@@ -2991,6 +3055,29 @@ function rysujPrzepisy(){
 
 const odmianaPrzepis = (n) =>
   n === 1 ? 'przepis' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'przepisy' : 'przepisów';
+
+function rozkladNaTalerze(pr, mnoznik){
+  const { wazone, doSmaku } = naTalerze(pr, mnoznik);
+  if (!wazone.length) return '';
+
+  const kolumny = talerze().map(t => {
+    const poz = wazone.map(s =>
+      '<li><span>' + bezpieczny(s.nazwa) + '</span><b>' +
+      ladnaMiara(s.ile * t.udzial, s.jedn) + ' ' + s.jedn + '</b></li>').join('');
+    const razem = wazone.reduce((x, s) => x + s.ile * t.udzial, 0);
+    return '<div class="talerz">' +
+      '<div class="talerz-kto">' + bezpieczny(t.kto) +
+        '<span>' + Math.round(razem) + ' g składników</span></div>' +
+      '<ul>' + poz + '</ul></div>';
+  }).join('');
+
+  return '<h3>Ile nałożyć <span>odmierz składniki na wadze</span></h3>' +
+    '<div class="talerze">' + kolumny + '</div>' +
+    (doSmaku.length
+      ? '<div class="talerze-uwaga">Nie liczę do wagi: ' +
+        bezpieczny(doSmaku.join(' · ')) + '</div>'
+      : '');
+}
 
 function rozwinPrzepis(pr, brak){
   const mnoznik = ileOsob / (pr.porcje || BAZA_PORCJI);
@@ -3026,8 +3113,11 @@ function rozwinPrzepis(pr, brak){
       guziki +
       '<h3>Jak zrobić</h3>' +
       '<ol class="kroki">' + kroki + '</ol>' +
+      rozkladNaTalerze(pr, mnoznik) +
     '</div>';
 }
+
+$('#przepisy-wybor').addEventListener('click', klikWariant);
 
 $('#przepisy-wybor').onclick = (e) => {
   const b = e.target.closest('[data-pora]');
@@ -3053,6 +3143,18 @@ $('#przepisy-filtry').onclick = (e) => {
   tylkoWykonalne = b.dataset.wykonalne === '1';
   rysujPrzepisy();
 };
+
+function klikWariant(e){
+  const w = e.target.closest('[data-wariant]');
+  if (!w) return false;
+  wariant = w.dataset.wariant;
+  otwartyPrzepis = null;
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz:'wariant_przepisow', wartosc: wariant });
+  rysujPrzepisy();
+  return true;
+}
+
+$('#przepisy-filtry').addEventListener('click', klikWariant);
 
 $('#przepisy-lista').onclick = (e) => {
   const os = e.target.closest('[data-osob]');
