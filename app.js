@@ -125,7 +125,7 @@ const dzisiaj = () => new Date().toISOString().slice(0,10);
 /* ---------------- stan ---------------- */
 
 let db        = null;      // klient Supabase
-let dane      = { produkty: [], dopiski: [], zasady: '', nawyki: '', wyprawy: [] };
+let dane      = { produkty: [], dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [] };
 let kolejka   = [];        // zmiany czekające na wysłanie
 let polaczony = false;
 let ladowanie = false;
@@ -162,7 +162,7 @@ function zapiszCache(){
 function wczytajCache(){
   try{
     const d = JSON.parse(localStorage.getItem(KLUCZ_CACHE));
-    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', nawyki: '', wyprawy: [], ...d };
+    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', nawyki: '', wyprawy: [], zestawy: [], ...d };
   }catch(e){}
   try{
     const k = JSON.parse(localStorage.getItem(KLUCZ_KOLEJKA));
@@ -307,6 +307,10 @@ async function pobierzWszystko(){
     dane.zasady = ust.zasady || dane.zasady || '';
     dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
     dane.ostatnieZuzycie = ust.ostatnie_zuzycie ?? dane.ostatnieZuzycie ?? '';
+    if (ust.zestawy){
+      try { const z = JSON.parse(ust.zestawy); if (Array.isArray(z)) dane.zestawy = z; }
+      catch(e){ /* zepsuty zapis - zostaja te z pamieci telefonu */ }
+    }
     if (ust.sciezki){
       try {
         const s = JSON.parse(ust.sciezki);
@@ -1166,6 +1170,63 @@ function rozpoznajTekst(tekst){
   return wynik;
 }
 
+/* ======================================================================
+   ZESTAWY - stale posilki
+
+   Sniadanie bywa co dzien takie samo, co do grama. Zestaw trzyma ID
+   produktow, a nie ich nazwy: dzieki temu nie zalezy od tego, czy ktos
+   wpisze "Griesspudding" czy "pudding z kaszy manny", i nie trzeba
+   zgadywac, o co chodzilo.
+   ====================================================================== */
+
+function zestawDoZnalezionych(z){
+  const out = [];
+  for (const poz of z.pozycje || []){
+    const p = dane.produkty.find(x => x.id === poz.id) ||
+              dane.produkty.find(x => x.nazwa.toLowerCase() === String(poz.nazwa||'').toLowerCase());
+    out.push({
+      nazwa: p ? p.nazwa : (poz.nazwa || '?'),
+      produkt: p || null,
+      ilosc: Number(poz.ilosc) || 0,
+      jednostka: p ? p.jednostka : (poz.jednostka || 'g'),
+      pusty: false
+    });
+  }
+  return out;
+}
+
+function rysujZestawy(){
+  const cel = $('#dyk-zestawy');
+  const lista = dane.zestawy || [];
+  if (!lista.length){ cel.innerHTML = ''; return; }
+  cel.innerHTML = '<div class="zestawy-opis">Gotowe zestawy — jedno dotknięcie:</div>' +
+    lista.map((z, i) => '<button data-zestaw="' + i + '">' + bezpieczny(z.nazwa) + '</button>').join('');
+}
+
+$('#dyk-zestawy').onclick = (e) => {
+  const b = e.target.closest('[data-zestaw]');
+  if (!b) return;
+  const z = (dane.zestawy || [])[Number(b.dataset.zestaw)];
+  if (!z) return;
+  $('#dyk-tekst').value = z.nazwa;
+  znalezione = zestawDoZnalezionych(z);
+  rysujPodglad();
+};
+
+$('#dyk-zapisz-zestaw').onclick = () => {
+  if (!znalezione.length) return alert('Najpierw wpisz albo rozpoznaj, co poszło.');
+  const nazwa = prompt('Jak nazwać ten zestaw?', 'Śniadanie');
+  if (!nazwa) return;
+  const pozycje = znalezione.filter(z => z.produkt)
+    .map(z => ({ id: z.produkt.id, nazwa: z.produkt.nazwa, ilosc: z.ilosc }));
+  if (!pozycje.length) return alert('Żadna z tych rzeczy nie jest w spiżarni — nie ma czego zapisać.');
+  dane.zestawy = [...(dane.zestawy || []).filter(z => z.nazwa !== nazwa), { nazwa, pozycje }];
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'zestawy', wartosc: JSON.stringify(dane.zestawy) });
+  zapiszCache();
+  rysujZestawy();
+  alert('Zapisane jako „' + nazwa + '". Od teraz wystarczy jedno dotknięcie.');
+};
+
 /* Odejmowanie tego, co poszlo na posilek. Niczego nie zakladamy: rzeczy,
    ktorych nie ma w spizarni, po prostu pomijamy - nie chcemy robic
    produktu "orzeszki" z ujemnym stanem. */
@@ -1221,6 +1282,9 @@ function otworzDyktowanie(tryb){
       '<code>mamy 20 jajek</code> <code>trzy jogurty</code> <code>kilo marchewki</code> ' +
       '<code>mleko się skończyło</code>';
   $('#dyk-powtorz').style.display = (zuz && dane.ostatnieZuzycie) ? '' : 'none';
+  $('#dyk-zestawy').style.display = zuz ? '' : 'none';
+  $('#dyk-zapisz-zestaw').style.display = zuz ? '' : 'none';
+  if (zuz) rysujZestawy();
   $('#okno-dyktowanie').classList.add('akt');
   przygotujMikrofon();
 }

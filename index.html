@@ -65,6 +65,12 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.zestawy{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.zestawy-opis{width:100%;font-size:13px;color:var(--szary);margin-bottom:2px}
+.zestawy button{flex:1 1 44%;min-height:48px;border:1.5px solid var(--zielen);
+  background:var(--zielen-jasna);color:var(--zielen);border-radius:12px;
+  padding:10px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.zestawy button:active{background:var(--zielen);color:#f7f3ea}
 .uwaga{color:var(--zolty);font-size:12.5px;line-height:1.4}
 .grupa-pusta{padding:15px 14px;color:var(--szary);font-size:14px;line-height:1.5}
 #miejsca button.puste{opacity:.55}
@@ -654,6 +660,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   <div class="srodek">
     <h3 id="dyk-tytul">Powiedz, co macie w domu</h3>
 
+    <div class="zestawy" id="dyk-zestawy" style="display:none"></div>
     <button class="btn pelny" id="dyk-powtorz" style="display:none">↻ Jak ostatnio</button>
     <button class="mik" id="mik" aria-label="Mów">🎤</button>
     <div class="mik-opis" id="mik-opis">Dotknij i mów</div>
@@ -675,6 +682,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <div class="podglad" id="dyk-podglad"></div>
 
     <div style="height:12px"></div>
+    <button class="btn pelny" id="dyk-zapisz-zestaw" style="display:none">★ Zapisz to jako zestaw</button>
+    <div style="height:8px"></div>
     <div class="rzad">
       <button class="btn glowny" id="dyk-zapisz" style="flex:1;display:none">Zapisz wszystko</button>
       <button class="btn" id="dyk-zamknij">Zamknij</button>
@@ -684,6 +693,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
