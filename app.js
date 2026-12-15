@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 25;
+const WERSJA_DANYCH = 26;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3163,18 +3163,7 @@ function rysujPasekDni(){
    (4 szt. na czw-pt), a owsianka w sloikach i kanapki - co wieczor.
    To ich wlasny rytm, wiec przypominamy w te dni, a nie codziennie. */
 function przypomnienieMealPrep(){
-  const d = zData(wybranyDzien).getDay();          // 0 = niedziela
-  if (d !== 0 && d !== 3) return '';
-  /* Kiedy gotowac - wzgledem dnia, ktory sie oglada, a nie zawsze "dzis". */
-  const dzis = jakoData(new Date());
-  const kiedy = wybranyDzien === dzis ? 'Dziś wieczorem'
-    : wybranyDzien === jakoData(przesun(new Date(), 1)) ? 'Jutro wieczorem'
-    : (d === 0 ? 'W niedzielę wieczorem' : 'W środę wieczorem');
-  return d === 0
-    ? '<div class="meal-prep"><b>🍱 ' + kiedy + ': 6 pudełek</b>' +
-      '<span>obiady do pracy na poniedziałek, wtorek i środę</span></div>'
-    : '<div class="meal-prep"><b>🍱 ' + kiedy + ': 4 pudełka</b>' +
-      '<span>obiady do pracy na czwartek i piątek</span></div>';
+  return '';   // przypomnienie o pudelkach wylaczone na prosbe Michala
 }
 
 /* ---------------- kolejnosc posilkow w dniu ----------------
