@@ -2794,11 +2794,12 @@ function rysujPosilki(){
               '<div class="pod">' +
                 (sw ? opisWartosci(sw) + (wlasne ? ' · wasze liczby' : '') +
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
+                    : x.opis ? bezpieczny(x.opis)
                     : x.zdjecie ? 'zdjęcie talerza'
                     : 'nie mam rozpisanych składników — nie doliczę') +
               '</div>' +
               ostrzezenieTluszcz(kto, sw) +
-              (x.zdjecie && !sw
+              ((x.zdjecie || x.opis) && !sw
                  ? '<div class="czeka-wycena">czeka na wycenę kalorii</div>' : '') +
               (x.zdjecie ? '<div class="posilek-foto" data-foto="' +
                            bezpieczny(x.zdjecie) + '"></div>' : '') +
@@ -2883,42 +2884,6 @@ function zmniejszZdjecie(plik, maxBok){
   });
 }
 
-$('#btn-zdjecie').onclick = function(){ $('#plik-zdjecie').click(); };
-
-$('#plik-zdjecie').onchange = async function(e){
-  var plik = e.target.files && e.target.files[0];
-  e.target.value = '';
-  if (!plik) return;
-  if (!db || !polaczony)
-    return alert('Zdjecie trzeba wyslac od razu, a nie ma teraz polaczenia. Sprobuj za chwile.');
-
-  var opis = (prompt('Co to za posilek? (mozesz zostawic puste)', '') || '').trim();
-
-  var b = $('#btn-zdjecie');
-  b.disabled = true; b.textContent = 'Wysylam zdjecie...';
-  try{
-    var maly = await zmniejszZdjecie(plik);
-    var sciezka = wybranyDzien + '/' + nowyId() + '.jpg';
-    var wynik = await db.storage.from('posilki')
-      .upload(sciezka, maly, { contentType: 'image/jpeg' });
-    if (wynik.error) throw wynik.error;
-
-    /* Kalorii NIE zgadujemy. Posilek wchodzi do dnia jako "czeka na
-       wycene" i dopiero wpisana liczba liczy sie do sumy. */
-    var w = { id: nowyId(), nazwa: opis || 'Posilek ze zdjecia', zestaw: null,
-              osoba: osobaAkt, zrobione: true, dzien: wybranyDzien,
-              zdjecie: sciezka, opis: opis || null };
-    dane.naJutro = (dane.naJutro || []).concat([w]);
-    dopiszDoKolejki('zapisz', 'na_jutro', w);
-    zapiszCache();
-    rysujPosilki();
-  }catch(err){
-    alert('Nie udalo sie wyslac zdjecia: ' + (err.message || err));
-  }finally{
-    b.disabled = false; b.textContent = '\ud83d\udcf7 Zdjecie posilku';
-  }
-};
-
 /* Kosz jest prywatny, wiec do pokazania miniatury trzeba podpisanego
    adresu. Trzymamy je w pamieci, zeby nie prosic o to samo co chwile. */
 var podpisy = new Map();
@@ -2940,6 +2905,136 @@ async function pokazMiniatury(){
     el.dataset.gotowe = '1';
   }
 }
+
+/* ---------------- "Co zjedlismy" ----------------
+
+   Od poniedzialku do piatku jedza wedlug ustalonych zestawow. W weekend
+   gotuja spontanicznie, wiec potrzebny jest zapis po fakcie: ktory
+   posilek, czyj, co bylo na talerzu i ewentualnie zdjecie.
+
+   Zdjecie moze byc CALEGO STOLU i wtedy nie nalezy do jednej osoby -
+   stad wybor "Wspolne". Przypisanie wspolnej kolacji Michalowi
+   zafalszowaloby mu dzien. */
+
+const PORY_POSILKU = [
+  { id:'Śniadanie',  ikona:'🌅' },
+  { id:'Obiad',      ikona:'🍲' },
+  { id:'Kolacja',    ikona:'🌙' },
+  { id:'Przekąska',  ikona:'🍎' }
+];
+let czPora = 'Śniadanie';
+let czKto  = null;          // null = wspolne
+let czPlik = null;          // zmniejszone zdjecie, zanim je zapiszemy
+
+function poraPoGodzinie(){
+  const g = new Date().getHours();
+  if (g < 11) return 'Śniadanie';
+  if (g < 16) return 'Obiad';
+  if (g < 22) return 'Kolacja';
+  return 'Przekąska';
+}
+
+function rysujCoZjedli(){
+  $('#cz-pory').innerHTML = PORY_POSILKU.map(p =>
+    '<button data-cz-pora="' + p.id + '"' + (p.id === czPora ? ' class="akt"' : '') +
+    '>' + p.ikona + ' ' + p.id + '</button>').join('');
+
+  $('#cz-kto').innerHTML = osoby().map(o =>
+    '<button data-cz-kto="' + bezpieczny(o) + '"' + (o === czKto ? ' class="akt"' : '') +
+    '>' + bezpieczny(o) + '</button>').join('') +
+    '<button data-cz-kto=""' + (czKto === null ? ' class="akt"' : '') +
+    '>Wspólne</button>';
+
+  const d = zData(wybranyDzien);
+  $('#cz-dzien').textContent = d.toLocaleDateString('pl-PL',
+    { weekday:'long', day:'numeric', month:'long' });
+}
+
+function otworzCoZjedli(){
+  czPora = poraPoGodzinie();
+  czKto  = osoby().includes(osobaAkt) ? osobaAkt : null;
+  czPlik = null;
+  $('#cz-opis').value = '';
+  $('#cz-foto-stan').textContent = '';
+  rysujCoZjedli();
+  $('#cozjedli').classList.add('widac');
+}
+
+function zamknijCoZjedli(){
+  stopMikrofon();
+  $('#cozjedli').classList.remove('widac');
+}
+
+$('#btn-cozjedli').onclick = otworzCoZjedli;
+$('#cz-anuluj').onclick = zamknijCoZjedli;
+
+$('#cz-pory').onclick = (e) => {
+  const b = e.target.closest('[data-cz-pora]');
+  if (!b) return;
+  czPora = b.dataset.czPora;
+  rysujCoZjedli();
+};
+
+$('#cz-kto').onclick = (e) => {
+  const b = e.target.closest('[data-cz-kto]');
+  if (!b) return;
+  czKto = b.dataset.czKto || null;
+  rysujCoZjedli();
+};
+
+$('#cz-mik').onclick = () => sluchaj($('#cz-opis'), $('#cz-mik'), $('#cz-mik-opis'));
+
+$('#cz-foto').onclick = () => $('#plik-zdjecie').click();
+
+$('#plik-zdjecie').onchange = async (e) => {
+  const plik = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!plik) return;
+  $('#cz-foto-stan').textContent = 'Przygotowuję zdjęcie…';
+  try{
+    czPlik = await zmniejszZdjecie(plik);
+    $('#cz-foto-stan').textContent = '✓ Zdjęcie gotowe (' +
+      Math.round(czPlik.size / 1024) + ' kB)';
+  }catch(err){
+    czPlik = null;
+    $('#cz-foto-stan').textContent = 'Nie udało się: ' + (err.message || err);
+  }
+};
+
+$('#cz-zapisz').onclick = async () => {
+  stopMikrofon();
+  const opis = $('#cz-opis').value.trim();
+  if (!opis && !czPlik)
+    return alert('Napisz, co było na talerzu, albo dodaj zdjęcie.');
+
+  const b = $('#cz-zapisz');
+  b.disabled = true; b.textContent = 'Zapisuję…';
+  try{
+    let sciezka = null;
+    if (czPlik){
+      if (!db || !polaczony) throw new Error('nie ma teraz połączenia, a zdjęcie musi polecieć od razu');
+      sciezka = wybranyDzien + '/' + nowyId() + '.jpg';
+      const wynik = await db.storage.from('posilki')
+        .upload(sciezka, czPlik, { contentType: 'image/jpeg' });
+      if (wynik.error) throw wynik.error;
+    }
+
+    /* Kalorii nie zgadujemy - wpis czeka na wycene i dopiero wtedy
+       liczy sie do dnia. */
+    const w = { id: nowyId(), nazwa: czPora,
+                zestaw: null, osoba: czKto, zrobione: true, dzien: wybranyDzien,
+                zdjecie: sciezka, opis: opis || null };
+    dane.naJutro = (dane.naJutro || []).concat([w]);
+    dopiszDoKolejki('zapisz', 'na_jutro', w);
+    zapiszCache();
+    zamknijCoZjedli();
+    rysujPosilki();
+  }catch(err){
+    alert('Nie udało się zapisać: ' + (err.message || err));
+  }finally{
+    b.disabled = false; b.textContent = 'Zapisz';
+  }
+};
 
 function dopiszNaJutro(nazwa, zestaw){
   const w = { id: nowyId(), nazwa, zestaw: zestaw || null, osoba: osobaAkt,

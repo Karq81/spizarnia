@@ -368,6 +368,26 @@ ol.kroki li{margin-bottom:7px}
 .zaslona{position:fixed;inset:0;z-index:70;background:var(--tlo);
   display:none;align-items:center;justify-content:center;padding:24px}
 .zaslona.widac{display:flex}
+.zaslona-srodek.szeroki{max-width:460px;text-align:left;max-height:100%;overflow:auto}
+.cz-etykieta{font-size:12.5px;font-weight:700;color:var(--szary);text-transform:uppercase;
+  letter-spacing:.03em;margin:14px 0 6px}
+.cz-guziki{display:flex;gap:6px;flex-wrap:wrap}
+.cz-guziki button{flex:1;min-width:84px;min-height:44px;border:1.5px solid var(--linia);
+  background:var(--karta);color:var(--atrament);border-radius:11px;font:inherit;
+  font-size:14px;font-weight:700;cursor:pointer}
+.cz-guziki button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.cz-pole{position:relative}
+.cz-pole textarea{width:100%;border:1.5px solid var(--linia);border-radius:12px;
+  background:var(--karta);color:var(--atrament);font:inherit;font-size:15px;
+  padding:11px 50px 11px 12px;resize:vertical}
+#cz-mik{position:absolute;right:7px;top:7px;width:36px;height:36px;border:0;border-radius:10px;
+  background:var(--zielen-jasna);font-size:17px;cursor:pointer}
+#cz-mik.slucha{background:var(--czerwien);color:#fff}
+.cz-opis-mik{font-size:12px;color:var(--szary);margin:5px 0 12px}
+#cz-foto-stan{font-size:13px;color:var(--zielen);font-weight:700;margin:7px 0 4px;min-height:18px}
+#cz-zapisz{margin-top:14px}
+#cz-anuluj{margin-top:7px}
+
 .zaslona-srodek{width:100%;max-width:420px;text-align:center}
 .zaslona-srodek h2{font-size:26px;margin:0 0 8px}
 .zaslona-srodek p{color:var(--szary);font-size:14px;margin:0 0 22px;line-height:1.5}
@@ -641,7 +661,7 @@ ol.kroki li{margin-bottom:7px}
     </div>
     <button class="btn glowny pelny" id="jutro-dodaj">Dopisz</button>
     <div style="height:8px"></div>
-    <button class="btn pelny" id="btn-zdjecie">📷 Zdjęcie posiłku</button>
+    <button class="btn pelny" id="btn-cozjedli">🍽️ Co zjedliśmy — zdjęcie albo opis</button>
     <input id="plik-zdjecie" type="file" accept="image/*" capture="environment" hidden>
     <div style="height:16px"></div>
 
@@ -934,6 +954,33 @@ ol.kroki li{margin-bottom:7px}
   <button id="btn-instaluj-nie" title="Schowaj">✕</button>
 </div>
 
+<div class="zaslona" id="cozjedli">
+  <div class="zaslona-srodek szeroki">
+    <h2>Co zjedliśmy</h2>
+    <p id="cz-dzien"></p>
+
+    <div class="cz-etykieta">Który posiłek</div>
+    <div class="cz-guziki" id="cz-pory"></div>
+
+    <div class="cz-etykieta">Dla kogo</div>
+    <div class="cz-guziki" id="cz-kto"></div>
+
+    <div class="cz-etykieta">Co było na talerzu</div>
+    <div class="cz-pole">
+      <textarea id="cz-opis" rows="3"
+        placeholder="np. jajecznica z 3 jajek, 2 kromki chleba, pomidor"></textarea>
+      <button id="cz-mik" aria-label="dyktuj">🎤</button>
+    </div>
+    <div class="cz-opis-mik" id="cz-mik-opis">Możesz też podyktować.</div>
+
+    <button class="btn pelny" id="cz-foto">📷 Dodaj zdjęcie (nieobowiązkowo)</button>
+    <div id="cz-foto-stan"></div>
+
+    <button class="btn glowny pelny" id="cz-zapisz">Zapisz</button>
+    <button class="btn pelny" id="cz-anuluj">Anuluj</button>
+  </div>
+</div>
+
 <div class="zaslona" id="ja">
   <div class="zaslona-srodek">
     <h2>Kim jesteś?</h2>
@@ -995,7 +1042,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=48"></script>
+<script src="app.js?v=49"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
