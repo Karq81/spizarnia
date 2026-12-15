@@ -65,6 +65,35 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.przepisy-filtry{display:flex;gap:8px;margin:0 0 14px}
+.przepisy-filtry button{flex:1;min-height:44px;border:1.5px solid var(--linia);background:var(--karta);
+  color:var(--szary);border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.przepisy-filtry button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.przepisy-filtry span{opacity:.7;font-weight:600}
+.przepis{background:var(--karta);border:1px solid var(--linia);border-radius:14px;
+  margin-bottom:9px;overflow:hidden}
+.przepis.otwarty{border-color:var(--zielen)}
+.przepis-glowa{display:block;width:100%;text-align:left;background:none;border:none;
+  padding:13px 15px;font:inherit;cursor:pointer;color:var(--atrament)}
+.przepis-nazwa{font-size:17px;font-weight:700;line-height:1.3}
+.przepis-pod{font-size:13px;color:var(--szary);margin-top:3px;line-height:1.45}
+.przepis-ok{font-size:13px;font-weight:700;color:var(--zielen);margin-top:6px}
+.przepis-brak{font-size:13px;color:var(--miedz);margin-top:6px;line-height:1.45}
+.przepis-srodek{padding:2px 15px 16px;border-top:1px solid var(--linia)}
+.przepis-srodek h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--szary);margin:15px 0 7px}
+.przepis-srodek h3 span{text-transform:none;letter-spacing:0;font-weight:600;opacity:.8}
+ul.skladniki{list-style:none;padding:0;margin:0;font-size:15px;line-height:1.75}
+ul.skladniki li span{display:inline-block;width:20px;font-weight:700}
+ul.skladniki li.jest span{color:var(--zielen)}
+ul.skladniki li.nie-ma{color:var(--szary)}
+ul.skladniki li.nie-ma span{color:var(--miedz)}
+ol.kroki{padding-left:20px;margin:0;font-size:15px;line-height:1.65}
+ol.kroki li{margin-bottom:7px}
+.przepis-guziki{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.przepis-guziki .btn{flex:1;min-width:140px}
+.notka.drobne{font-size:12.5px;opacity:.8}
+
 .tydzien-pasek{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
 .tydzien-pasek>div{flex:1;text-align:center;font-weight:700;font-size:15px}
 .tydzien-pasek>button{width:42px;height:42px;flex:none;border:1.5px solid var(--linia);
@@ -505,7 +534,20 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
   <section class="widok" id="w-kuchnia">
     <div class="notka">
-      <b>Masz przepis?</b><br>
+      <b>Co ugotować z tego, co macie</b><br>
+      Lekkostrawne obiady bez smażenia. Pokazuję wszystkie — spiżarnia dopiero się zapełnia,
+      więc „nie wpisane” nie znaczy, że tego nie macie w domu.
+    </div>
+    <div class="przepisy-filtry" id="przepisy-filtry"></div>
+    <div id="przepisy-lista"></div>
+    <div class="notka drobne">
+      Zwykłe przepisy ułożone według zasad z zakładki Dieta — to nie jest porada lekarska.
+      Ilości na 2 porcje, orientacyjne.
+    </div>
+    <div style="height:22px"></div>
+
+    <div class="notka">
+      <b>Masz własny przepis?</b><br>
       Wklej link do przepisu albo same składniki. Sprawdzę, co z tego macie w domu,
       czego brakuje — i jednym dotknięciem dorzucę braki do listy zakupów.
     </div>
@@ -793,6 +835,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

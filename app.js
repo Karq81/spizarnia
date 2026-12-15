@@ -9,6 +9,11 @@
    ważne, bo odhaczanie listy dzieje się w sklepie.
    ====================================================================== */
 
+/* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
+   stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
+   Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
+const WERSJA_DANYCH = 3;
+
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
 const KLUCZ_STARY   = 'spizarnia.v1';      // wersja sprzed wspólnej bazy
@@ -80,7 +85,7 @@ const SKROTY    = { lodowka:'Lodówka', drzwi:'Drzwi', warzywa:'Warzywa',
 
 let TRWALOSC = { domyslnie: 14, dni: {} };
 
-fetch('trwalosc.json').then(r => r.json()).then(d => { TRWALOSC = d; })
+fetch('trwalosc.json?v=' + WERSJA_DANYCH).then(r => r.json()).then(d => { TRWALOSC = d; })
   .catch(() => { /* trudno, nowe produkty dostaną wartość domyślną */ });
 
 /* Ile dni zostało do zjedzenia. null, gdy nie wiadomo. */
@@ -386,6 +391,7 @@ function pokaz(nazwa){
   if (nazwa === 'zakupy')    rysujZakupy();
   if (nazwa === 'spizarnia') rysujSpizarnie();
   if (nazwa === 'jutro')     rysujPosilki();
+  if (nazwa === 'kuchnia')   wczytajPrzepisy().then(rysujPrzepisy);
 }
 $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
 
@@ -1648,7 +1654,7 @@ $('#btn-przepis-sprawdz').onclick = () => {
 let SKLEP = [];
 let dzialAkt = null;
 
-fetch('sklep.json').then(r => r.json()).then(d => {
+fetch('sklep.json?v=' + WERSJA_DANYCH).then(r => r.json()).then(d => {
   SKLEP = d.dzialy || [];
   dzialAkt = SKLEP.length ? SKLEP[0].id : null;
   if ($('#tryb-sklep').style.display !== 'none'){ rysujDzialy(); rysujKafelki(); }
@@ -2653,3 +2659,161 @@ $('#jutro-zapisz-godzine').onclick = () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && $('#w-jutro').classList.contains('akt')) rysujPosilki();
 });
+
+/* ======================================================================
+   PRZEPISY Z TEGO, CO MAMY
+
+   Pokazujemy WSZYSTKIE przepisy, nie tylko wykonalne. Spizarnia dopiero
+   sie zapelnia, wiec brak skladnika najczesciej znaczy "jeszcze nie
+   wpisane", a nie "nie ma w domu" - i tak to jest nazwane. Ukrywanie
+   przepisow przez niekompletny spis byloby mylace.
+   ====================================================================== */
+
+let PRZEPISY = [];
+let filtrPrzepisow = 'wszystkie';
+let otwartyPrzepis = null;
+
+async function wczytajPrzepisy(){
+  if (PRZEPISY.length) return;
+  try {
+    const r = await fetch('przepisy.json?v=' + WERSJA_DANYCH);
+    const d = await r.json();
+    PRZEPISY = d.przepisy || [];
+  } catch(e){ PRZEPISY = []; }
+}
+
+/* Czy skladnik jest juz wpisany w spizarni i cos go zostalo. */
+function maSkladnik(nazwa){
+  const p = dopasujProdukt(nazwa);
+  return p && Number(p.ilosc) > 0 ? p : null;
+}
+
+function ocenPrzepis(pr){
+  const brak = [];
+  for (const s of pr.skladniki) if (!maSkladnik(s.nazwa)) brak.push(s.nazwa);
+  return brak;
+}
+
+function rysujPrzepisy(){
+  const lista = PRZEPISY
+    .map(pr => ({ pr, brak: ocenPrzepis(pr) }))
+    .sort((a,b) => a.brak.length - b.brak.length || a.pr.czas - b.pr.czas);
+
+  const gotowe = lista.filter(x => !x.brak.length).length;
+  const widoczne = filtrPrzepisow === 'gotowe' ? lista.filter(x => !x.brak.length) : lista;
+
+  $('#przepisy-filtry').innerHTML =
+    '<button data-filtr="wszystkie"' + (filtrPrzepisow === 'wszystkie' ? ' class="akt"' : '') +
+      '>Wszystkie <span>' + lista.length + '</span></button>' +
+    '<button data-filtr="gotowe"' + (filtrPrzepisow === 'gotowe' ? ' class="akt"' : '') +
+      '>Mam wszystko <span>' + gotowe + '</span></button>';
+
+  if (!widoczne.length){
+    $('#przepisy-lista').innerHTML =
+      '<div class="pusto">Nic tu nie pasuje. Przełącz na „Wszystkie”.</div>';
+    return;
+  }
+
+  $('#przepisy-lista').innerHTML = widoczne.map(({pr, brak}, i) => {
+    const otwarty = otwartyPrzepis === pr.nazwa;
+    return '<div class="przepis' + (otwarty ? ' otwarty' : '') + '">' +
+      '<button class="przepis-glowa" data-przepis="' + bezpieczny(pr.nazwa) + '">' +
+        '<div class="przepis-nazwa">' + bezpieczny(pr.nazwa) + '</div>' +
+        '<div class="przepis-pod">' + pr.czas + ' min · ' + bezpieczny(pr.czemu) + '</div>' +
+        (brak.length
+          ? '<div class="przepis-brak">Nie wpisane w spiżarni: ' + bezpieczny(brak.join(', ')) + '</div>'
+          : '<div class="przepis-ok">✓ Macie wszystko</div>') +
+      '</button>' +
+      (otwarty ? rozwinPrzepis(pr, brak) : '') +
+    '</div>';
+  }).join('');
+}
+
+function rozwinPrzepis(pr, brak){
+  const skladniki = pr.skladniki.map(s => {
+    const jest = maSkladnik(s.nazwa);
+    return '<li class="' + (jest ? 'jest' : 'nie-ma') + '">' +
+      '<span>' + (jest ? '✓' : '○') + '</span>' +
+      bezpieczny(s.nazwa) + ' — ' + bezpieczny(s.ile) + '</li>';
+  }).join('');
+
+  const kroki = pr.kroki.map(k => '<li>' + bezpieczny(k) + '</li>').join('');
+
+  const guziki = brak.length
+    ? '<div class="przepis-guziki">' +
+        '<button class="btn maly" data-mam="' + bezpieczny(pr.nazwa) + '">Mamy to — dopisz do spiżarni</button>' +
+        '<button class="btn maly" data-kup="' + bezpieczny(pr.nazwa) + '">Dorzuć do zakupów</button>' +
+      '</div>'
+    : '';
+
+  return '<div class="przepis-srodek">' +
+      '<h3>Składniki <span>na 2 porcje</span></h3>' +
+      '<ul class="skladniki">' + skladniki + '</ul>' +
+      guziki +
+      '<h3>Jak zrobić</h3>' +
+      '<ol class="kroki">' + kroki + '</ol>' +
+    '</div>';
+}
+
+$('#przepisy-filtry').onclick = (e) => {
+  const b = e.target.closest('[data-filtr]');
+  if (!b) return;
+  filtrPrzepisow = b.dataset.filtr;
+  rysujPrzepisy();
+};
+
+$('#przepisy-lista').onclick = (e) => {
+  const glowa = e.target.closest('[data-przepis]');
+  const mam   = e.target.closest('[data-mam]');
+  const kup   = e.target.closest('[data-kup]');
+
+  if (mam || kup){
+    const pr = PRZEPISY.find(x => x.nazwa === (mam || kup).dataset[mam ? 'mam' : 'kup']);
+    if (!pr) return;
+    const brak = ocenPrzepis(pr);
+    if (!brak.length) return;
+
+    if (mam){
+      /* Macie w domu, tylko nie bylo wpisane - zakladamy z iloscia 1,
+         zeby dalo sie poprawic, a nie zeby udawac znany stan. */
+      for (const nazwa of brak){
+        const nowy = {
+          id: nowyId(), nazwa, kategoria: zgadnijKategorie(nazwa), jednostka: 'szt.',
+          ilosc: 1, minimum: 0, dieta: 'ok',
+          trwalosc: zgadnijTrwalosc(nazwa, zgadnijKategorie(nazwa)),
+          wstawiono: jakoData(new Date())
+        };
+        dane.produkty.push(nowy);
+        dopiszDoKolejki('zapisz', 'produkty', nowy);
+      }
+      alert('Dopisane do spiżarni: ' + brak.join(', ') +
+            '.\nIlości ustawione na 1 — popraw, ile naprawdę macie.');
+      zapiszCache(); rysujSpizarnie(); rysujPrzepisy();
+      return;
+    }
+
+    for (const nazwa of brak){
+      if ((dane.dopiski || []).some(d => d.nazwa.toLowerCase() === nazwa.toLowerCase())) continue;
+      const d = { id: nowyId(), nazwa, alejka: zgadnijAlejke(nazwa) || 'inne', kupione: false };
+      dane.dopiski = [...(dane.dopiski || []), d];
+      dopiszDoKolejki('zapisz', 'dopiski', d);
+    }
+    alert('Dorzucone do zakupów: ' + brak.join(', '));
+    zapiszCache(); rysujZakupy(); rysujPrzepisy();
+    return;
+  }
+
+  if (!glowa) return;
+  const n = glowa.dataset.przepis;
+  otwartyPrzepis = (otwartyPrzepis === n) ? null : n;
+  rysujPrzepisy();
+};
+
+/* Kategoria dla nowo dopisanego skladnika - zgadywana z nazwy. */
+function zgadnijKategorie(nazwa){
+  const n = bezOgonkow(nazwa);
+  if (/ziemniak|papryk|baklazan|seler|dymk|koper|cytryn|jablk|banan|rzodkiew|pak choi|czosnek/.test(n)) return 'warzywa';
+  if (/mieso|lopat|kurcz|losos|tunczyk|jajk|mlek|ser|twarozek|skyr|jogurt|smietan|maslo/.test(n)) return 'lodowka';
+  if (/platk|maka|ryz|makaron|kasz|cukier|sol|orzech/.test(n)) return 'spizarnia';
+  return 'szafka';
+}
