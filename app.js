@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 8;
+const WERSJA_DANYCH = 9;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -360,6 +360,10 @@ async function pobierzWszystko(){
     if (ust.ile_osob) ileOsob = Math.min(6, Math.max(1, Number(ust.ile_osob) || 2));
     if (ust.wariant_przepisow && WARIANTY.some(w => w.id === ust.wariant_przepisow))
       wariant = ust.wariant_przepisow;
+    if (ust.stale){
+      try { const s = JSON.parse(ust.stale); if (Array.isArray(s)) dane.stale = s; }
+      catch(e){ /* zepsuty zapis - bez stalych pozycji */ }
+    }
     if (ust.profile){
       try { const p = JSON.parse(ust.profile); if (p && typeof p === 'object') dane.profile = p; }
       catch(e){ /* zepsuty zapis - bez celow */ }
@@ -2641,11 +2645,25 @@ function ostrzezenieTluszcz(kto, m){
          c.tluszczNaPosilek + ' g na posiłek</div>';
 }
 
+/* Rzeczy, ktore sa KAZDEGO dnia - u nich jedna kawa z mlekiem, bez
+   cukru. Zamiast dopisywac taki sam wiersz do bazy co dobe, trzymamy go
+   raz w ustawieniach i doliczamy do kazdego dnia. Zmiana w jednym
+   miejscu poprawia cala historie, a baza nie puchnie od powtorek. */
+const staleDla = (kto) => (dane.stale || []).filter(s => !s.osoba || s.osoba === kto);
+
 function sumaOsoby(data, kto){
   const grupa = posilkiDnia(data).filter(x => (x.osoba || null) === kto);
   const s = { kcal:0, bialko:0, tluszcz:0, wegle:0 };
   const nieznane = [];
   let maCo = false;
+
+  /* Stale pozycje licza sie do kazdego dnia, ale same nie czynia dnia
+     "wypelnionym" - inaczej pusty dzien pokazywalby 25 kcal zamiast
+     kreski i wygladalby, jakby ktos cos zjadl. */
+  for (const s2 of staleDla(kto)){
+    s.kcal += Number(s2.kcal || 0);     s.bialko  += Number(s2.bialko  || 0);
+    s.tluszcz += Number(s2.tluszcz || 0); s.wegle += Number(s2.wegle || 0);
+  }
 
   for (const x of grupa){
     const m = makroPosilku(x);
@@ -2776,17 +2794,33 @@ function rysujPosilki(){
               '<div class="pod">' +
                 (sw ? opisWartosci(sw) + (wlasne ? ' · wasze liczby' : '') +
                       (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
+                    : x.zdjecie ? 'zdjęcie talerza'
                     : 'nie mam rozpisanych składników — nie doliczę') +
               '</div>' +
               ostrzezenieTluszcz(kto, sw) +
+              (x.zdjecie && !sw
+                 ? '<div class="czeka-wycena">czeka na wycenę kalorii</div>' : '') +
+              (x.zdjecie ? '<div class="posilek-foto" data-foto="' +
+                           bezpieczny(x.zdjecie) + '"></div>' : '') +
             '</div>' +
             '<button class="wyrzuc" data-jutro-usun="' + x.id + '" aria-label="usuń">✕</button>' +
           '</div>';
-      }).join('') + '</div></div>';
+      }).join('') +
+      staleDla(kto).map(s2 =>
+        '<div class="posilek stala">' +
+          '<div class="tresc">' +
+            '<div class="nazwa">' + bezpieczny(s2.nazwa) +
+              '<span class="zn-codziennie">codziennie</span></div>' +
+            '<div class="pod">' + opisWartosci({
+               kcal: s2.kcal || 0, bialko: s2.bialko || 0,
+               tluszcz: s2.tluszcz || 0, wegle: s2.wegle || 0 }) + '</div>' +
+          '</div></div>').join('') +
+      '</div></div>';
   }
 
   $('#jutro-lista').innerHTML = html;
   rysujPodsumowanieTygodnia();
+  pokazMiniatury();
 }
 
 /* Caly tydzien w jednej tabelce - zeby bylo widac, czy dzien odstaje. */
@@ -2820,6 +2854,90 @@ function rysujPodsumowanieTygodnia(){
     '</table>' +
     '<div class="notka">Liczone tylko z posiłków, które mają rozpisane składniki. ' +
     'Dni bez takich posiłków mają kreskę, a nie zero.</div></div>';
+}
+
+/* ---------------- zdjecie posilku ---------------- */
+
+/* Telefon robi zdjecia po 4-6 MB. Zmniejszamy je w przegladarce, zanim
+   cokolwiek poleci siecia - na kolacji czy w sklepie zasieg bywa slaby,
+   a do rozpoznania talerza 1280 px wystarczy az nadto. */
+function zmniejszZdjecie(plik, maxBok){
+  maxBok = maxBok || 1280;
+  return new Promise(function(ok, zle){
+    var url = URL.createObjectURL(plik);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var skala = Math.min(1, maxBok / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width  = Math.round(img.width  * skala);
+      c.height = Math.round(img.height * skala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function(b){
+        b ? ok(b) : zle(new Error('nie udalo sie przygotowac zdjecia'));
+      }, 'image/jpeg', 0.82);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); zle(new Error('to nie jest zdjecie')); };
+    img.src = url;
+  });
+}
+
+$('#btn-zdjecie').onclick = function(){ $('#plik-zdjecie').click(); };
+
+$('#plik-zdjecie').onchange = async function(e){
+  var plik = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!plik) return;
+  if (!db || !polaczony)
+    return alert('Zdjecie trzeba wyslac od razu, a nie ma teraz polaczenia. Sprobuj za chwile.');
+
+  var opis = (prompt('Co to za posilek? (mozesz zostawic puste)', '') || '').trim();
+
+  var b = $('#btn-zdjecie');
+  b.disabled = true; b.textContent = 'Wysylam zdjecie...';
+  try{
+    var maly = await zmniejszZdjecie(plik);
+    var sciezka = wybranyDzien + '/' + nowyId() + '.jpg';
+    var wynik = await db.storage.from('posilki')
+      .upload(sciezka, maly, { contentType: 'image/jpeg' });
+    if (wynik.error) throw wynik.error;
+
+    /* Kalorii NIE zgadujemy. Posilek wchodzi do dnia jako "czeka na
+       wycene" i dopiero wpisana liczba liczy sie do sumy. */
+    var w = { id: nowyId(), nazwa: opis || 'Posilek ze zdjecia', zestaw: null,
+              osoba: osobaAkt, zrobione: true, dzien: wybranyDzien,
+              zdjecie: sciezka, opis: opis || null };
+    dane.naJutro = (dane.naJutro || []).concat([w]);
+    dopiszDoKolejki('zapisz', 'na_jutro', w);
+    zapiszCache();
+    rysujPosilki();
+  }catch(err){
+    alert('Nie udalo sie wyslac zdjecia: ' + (err.message || err));
+  }finally{
+    b.disabled = false; b.textContent = '\ud83d\udcf7 Zdjecie posilku';
+  }
+};
+
+/* Kosz jest prywatny, wiec do pokazania miniatury trzeba podpisanego
+   adresu. Trzymamy je w pamieci, zeby nie prosic o to samo co chwile. */
+var podpisy = new Map();
+async function pokazMiniatury(){
+  if (!db) return;
+  var pola = $$('[data-foto]');
+  for (var i = 0; i < pola.length; i++){
+    var el = pola[i];
+    if (el.dataset.gotowe) continue;
+    var sciezka = el.dataset.foto;
+    var url = podpisy.get(sciezka);
+    if (!url){
+      var odp = await db.storage.from('posilki').createSignedUrl(sciezka, 3600);
+      if (!odp.data) continue;
+      url = odp.data.signedUrl;
+      podpisy.set(sciezka, url);
+    }
+    el.innerHTML = '<img src="' + url + '" alt="zdjecie posilku" loading="lazy">';
+    el.dataset.gotowe = '1';
+  }
 }
 
 function dopiszNaJutro(nazwa, zestaw){
