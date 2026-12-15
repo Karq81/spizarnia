@@ -63,6 +63,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   padding:12px 11px 6px;margin:4px 0 20px;background:var(--czerwien-tlo)}
 .sekcja.pilna>h2{color:var(--czerwien);font-size:14px}
 .sekcja.pilna .lista{box-shadow:none}
+.sekcja.skonczone .lista{opacity:.62}
+.sekcja.skonczone .poz{background:transparent}
 .grupa-pusta{padding:15px 14px;color:var(--szary);font-size:14px;line-height:1.5}
 #miejsca button.puste{opacity:.55}
 #miejsca button.puste.akt{opacity:1}
@@ -573,6 +575,11 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
       <div class="pole"><label for="p-min">Kupić, gdy spadnie do</label><input id="p-min" type="number" min="0" step="0.5" inputmode="decimal"></div>
     </div>
     <div class="dwa">
+      <div class="pole">
+        <label for="p-porcja">Ile schodzi na raz</label>
+        <input id="p-porcja" type="number" min="0" step="any" inputmode="decimal"
+               placeholder="np. 130 — zostaw puste, jeśli liczycie na sztuki">
+      </div>
       <div class="pole"><label for="p-trwalosc">Wytrzyma (dni)</label><input id="p-trwalosc" type="number" min="0" step="1" inputmode="numeric"></div>
       <div class="pole"><label for="p-wstawiono">Trafiło do lodówki</label><input id="p-wstawiono" type="date"></div>
     </div>
@@ -673,6 +680,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

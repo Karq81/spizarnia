@@ -428,12 +428,22 @@ $('#miejsca').onclick = (e) => {
   rysujSpizarnie();
 };
 
+/* "zostalo 500 g" nic nie mowi, kiedy na sniadanie idzie 130 g.
+   "starczy na 3 sniadania" mowi wszystko. */
+function opisPorcji(p){
+  const por = Number(p.porcja);
+  if (!(por > 0) || !(Number(p.ilosc) > 0)) return '';
+  const ile = Math.floor(Number(p.ilosc) / por);
+  if (ile < 1) return ' · mniej niż porcja';
+  return ' · starczy na ' + ile + (ile === 1 ? ' raz' : ' razy');
+}
+
 /* Jeden wiersz produktu - ten sam wyglad wszedzie. */
 function wierszProduktu(p, dopiszMiejsce){
   const brak = konczySie(p);
   const zostalo = zostaloDni(p);
   let termin = '';
-  if (zostalo !== null){
+  if (zostalo !== null && Number(p.ilosc) > 0){
     if (zostalo < 0)        termin = '<span class="zn termin">PO TERMINIE</span>';
     else if (zostalo === 0) termin = '<span class="zn termin">DZIŚ</span>';
     else if (zostalo <= 3)  termin = '<span class="zn wkrotce">ZA ' + zostalo + (zostalo === 1 ? ' DZIEŃ' : ' DNI') + '</span>';
@@ -447,11 +457,13 @@ function wierszProduktu(p, dopiszMiejsce){
         '<div class="nazwa">' + bezpieczny(p.nazwa) + zn + '</div>' +
         '<div class="pod">' +
           (dopiszMiejsce ? '<b>' + bezpieczny(KATEGORIE[p.kategoria] || '') + '</b> · ' : '') +
-          'zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
-          (zostalo !== null && zostalo > 3
+          (Number(p.ilosc) > 0 ? 'zostało ' : 'skończyło się — ') +
+          (Number(p.ilosc) > 0 ? ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) : 'jest na liście zakupów') +
+          opisPorcji(p) +
+          (Number(p.ilosc) > 0 && zostalo !== null && zostalo > 3
              ? (zostalo > 60 ? ' · do ' + dataWaznosci(p) : ' · zjeść w ' + zostalo + ' dni')
              : '') +
-          (zostalo !== null && zostalo < 0
+          (Number(p.ilosc) > 0 && zostalo !== null && zostalo < 0
              ? ' · termin minął ' + (-zostalo) + (zostalo === -1 ? ' dzień' : ' dni') + ' temu' : '') +
         '</div>' +
       '</div>' +
@@ -500,7 +512,7 @@ function rysujSpizarnie(){
   /* Na gorze to, co trzeba zjesc najpierw - skadkolwiek, bo termin nie
      pyta, w ktorej szufladzie cos lezy. */
   if (miejsce === 'wszystko' && !szukane){
-    const pilne = dane.produkty.filter(pilny)
+    const pilne = dane.produkty.filter(p => Number(p.ilosc) > 0 && pilny(p))
                     .sort((a,b) => zostaloDni(a) - zostaloDni(b));
     if (pilne.length)
       html += '<div class="sekcja pilna"><h2>⏰ Zjedzcie najpierw</h2><div class="lista">' +
@@ -509,11 +521,12 @@ function rysujSpizarnie(){
 
   if (miejsce === 'termin'){
     html += '<div class="sekcja pilna"><h2>⏰ Zjedzcie najpierw</h2><div class="lista">' +
-            wybrane.sort((a,b) => zostaloDni(a) - zostaloDni(b))
+            wybrane.filter(p => Number(p.ilosc) > 0)
+                   .sort((a,b) => zostaloDni(a) - zostaloDni(b))
                    .map(p => wierszProduktu(p, true)).join('') + '</div></div>';
   } else {
     for (const g of GRUPY){
-      const grupa = wybrane.filter(p => grupaDla(p) === g.id)
+      const grupa = wybrane.filter(p => grupaDla(p) === g.id && Number(p.ilosc) > 0)
                            .sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'));
       if (!grupa.length){
         if (miejsce === 'wszystko' && !szukane && g.zawsze)
@@ -527,6 +540,19 @@ function rysujSpizarnie(){
               '<span class="licznik-grupy">' + grupa.length + '</span></h2><div class="lista">' +
               grupa.map(p => wierszProduktu(p, kilkaMiejsc)).join('') + '</div></div>';
     }
+  }
+
+  /* Co sie skonczylo, znika z miejsca w domu - bo go tam juz nie ma -
+     ale nie z aplikacji: siedzi na dole i na liscie zakupow. Plus
+     przywraca je na polke. */
+  if (miejsce !== 'termin'){
+    const puste = wybrane.filter(p => !(Number(p.ilosc) > 0))
+                         .sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'));
+    if (puste.length)
+      html += '<div class="sekcja skonczone"><h2>🛒 Skończyło się' +
+              '<span class="licznik-grupy">' + puste.length + '</span></h2>' +
+              '<div class="lista">' + puste.map(p => wierszProduktu(p, true)).join('') +
+              '</div></div>';
   }
 
   cel.innerHTML = html;
@@ -571,10 +597,14 @@ function przelaczKoszyk(id){
   dopiszDoKolejki('zapisz', 'produkty', p);
 }
 
+/* Minus zdejmuje porcje, a nie sztuke - z kubka jogurtu schodzi 130 g
+   na sniadanie, nie "jeden jogurt". Bez porcji dziala po staremu. */
+const porcjaDla = (p) => Number(p.porcja) > 0 ? Number(p.porcja) : 1;
+
 function zmien(id, o){
   const p = dane.produkty.find(x => x.id === id);
   if (!p) return;
-  p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + o) * 100) / 100);
+  p.ilosc = Math.max(0, Math.round((Number(p.ilosc) + o * porcjaDla(p)) * 100) / 100);
   rysujSpizarnie();
   dopiszDoKolejki('zapisz', 'produkty', p);
 }
@@ -593,6 +623,7 @@ function otworzProdukt(id){
   $('#p-min').value   = edytowany ? (edytowany.minimum ?? 0) : 0;
   $('#p-dieta').value = edytowany ? (edytowany.dieta || '') : '';
   $('#p-kod').value       = edytowany ? (edytowany.kod || '') : '';
+  $('#p-porcja').value    = edytowany ? (edytowany.porcja ?? '') : '';
   $('#p-trwalosc').value  = edytowany ? (edytowany.trwalosc ?? '') : '';
   $('#p-wstawiono').value = edytowany ? String(edytowany.wstawiono || dzisiaj()).slice(0,10) : dzisiaj();
   odswiezPolaMiejsca();
@@ -616,6 +647,7 @@ $('#p-zapisz').onclick = () => {
     minimum: Math.max(0, Number($('#p-min').value)   || 0),
     dieta:   $('#p-dieta').value || null,
     kod:       ($('#p-kod').value || '').trim() || null,
+    porcja:    Number($('#p-porcja').value) > 0 ? Number($('#p-porcja').value) : null,
     trwalosc:  Number($('#p-trwalosc').value) || zgadnijTrwalosc(nazwa, $('#p-kat').value),
     wstawiono: $('#p-wstawiono').value || dzisiaj()
   };
