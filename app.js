@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 17;
+const WERSJA_DANYCH = 18;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3341,6 +3341,7 @@ function powodBrakuWyceny(x){
 
 
 let liczenieWToku = false;
+const zdjeciaWToku = new Set();     // wpisy wlasnie liczone przez serwer
 function docenPosilki(){
   if (liczenieWToku) return;
   liczenieWToku = true;
