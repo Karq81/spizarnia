@@ -428,13 +428,21 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <div style="height:18px"></div>
 
     <div class="notka">
-      <b>Co dziś ugotować?</b><br>
-      Zbiorę to, co macie teraz w domu, razem z Waszymi zasadami diety, i przygotuję gotowe pytanie.
-      Wkleicie je w Claude i pytacie dalej, o co chcecie.
+      <b>Co ugotować?</b><br>
+      Zbiorę to, co macie teraz w domu, Wasze zasady diety i stałe posiłki — i przygotuję gotowe
+      pytanie. Wkleicie je w Claude, a w odpowiedzi dostaniecie obiady i listę tego, czego brakuje.
     </div>
-    <button class="btn glowny pelny" id="btn-pytanie">Przygotuj pytanie o posiłek</button>
+    <button class="btn glowny pelny" id="btn-pytanie">🍲 Obiad na dziś</button>
     <div style="height:8px"></div>
-    <button class="btn pelny" id="btn-pytanie-tydzien">Przygotuj pytanie o plan na tydzień</button>
+    <div class="pole">
+      <label for="ile-dni">Obiady na kilka dni — na ile dni?</label>
+      <select id="ile-dni">
+        <option value="3">3 dni</option>
+        <option value="5" selected>5 dni</option>
+        <option value="7">7 dni</option>
+      </select>
+    </div>
+    <button class="btn pelny" id="btn-pytanie-dni">📅 Obiady na kilka dni + lista zakupów</button>
     <div id="podglad-pytania"></div>
   </section>
 
@@ -450,6 +458,18 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
       <textarea id="zasady"></textarea>
     </div>
     <button class="btn glowny pelny" id="btn-zasady">Zapisz zasady</button>
+
+    <div style="height:18px"></div>
+    <div class="notka">
+      <b>Stałe posiłki i nawyki.</b><br>
+      To, co jecie codziennie i co się nie zmienia. Dzięki temu w propozycjach nie będzie
+      się powtarzać to, co i tak już macie ustalone.
+    </div>
+    <div class="pole">
+      <label for="nawyki">Co jest u Was stałe</label>
+      <textarea id="nawyki" rows="4"></textarea>
+    </div>
+    <button class="btn pelny" id="btn-nawyki">Zapisz stałe posiłki</button>
 
     <div class="sekcja">
       <h2>Oznaczenia przy produktach</h2>
@@ -653,6 +673,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

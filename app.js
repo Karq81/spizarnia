@@ -125,7 +125,7 @@ const dzisiaj = () => new Date().toISOString().slice(0,10);
 /* ---------------- stan ---------------- */
 
 let db        = null;      // klient Supabase
-let dane      = { produkty: [], dopiski: [], zasady: '', wyprawy: [] };
+let dane      = { produkty: [], dopiski: [], zasady: '', nawyki: '', wyprawy: [] };
 let kolejka   = [];        // zmiany czekające na wysłanie
 let polaczony = false;
 let ladowanie = false;
@@ -162,7 +162,7 @@ function zapiszCache(){
 function wczytajCache(){
   try{
     const d = JSON.parse(localStorage.getItem(KLUCZ_CACHE));
-    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', wyprawy: [], ...d };
+    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', nawyki: '', wyprawy: [], ...d };
   }catch(e){}
   try{
     const k = JSON.parse(localStorage.getItem(KLUCZ_KOLEJKA));
@@ -305,6 +305,7 @@ async function pobierzWszystko(){
     const ust = {};
     for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
     dane.zasady = ust.zasady || dane.zasady || '';
+    dane.nawyki = ust.nawyki ?? dane.nawyki ?? '';
     if (ust.sciezki){
       try {
         const s = JSON.parse(ust.sciezki);
@@ -316,6 +317,7 @@ async function pobierzWszystko(){
     polaczony = true;
     zapiszCache();
     $('#zasady').value = dane.zasady;
+    $('#nawyki').value = dane.nawyki || '';
     rysujSpizarnie(); rysujZakupy();
     await mozeWgracStare();
   }catch(e){
@@ -807,18 +809,51 @@ function spisDomu(){
   return t.trim();
 }
 
-function zbudujPytanie(naTydzien){
-  const unikac = dane.produkty.filter(p => p.dieta === 'unikac').map(p => p.nazwa);
-  return (naTydzien
-      ? 'Ułóż nam plan posiłków na tydzień (śniadanie, obiad, kolacja + 2 przekąski dziennie).\n'
-      : 'Podpowiedz, co dziś ugotować z tego, co mamy w domu.\n') +
-    '\nJemy dietę lekkostrawną, łagodną dla woreczka żółciowego. Oto nasze zasady:\n\n' +
-    (dane.zasady || '(zasady jeszcze nie wpisane)').trim() +
-    '\n\n--- CO MAMY W DOMU ---\n' + spisDomu() +
-    (unikac.length ? '\n\nTego mamy, ale mamy unikać: ' + unikac.join(', ') : '') +
-    (naTydzien
-      ? '\n\nNa koniec dopisz listę zakupów: czego brakuje, żeby zrobić ten plan.'
-      : '\n\nZaproponuj 3 pomysły i napisz krótko, jak je przygotować. Bez smażenia.');
+function zbudujPytanie(dni){
+  const unikac    = dane.produkty.filter(p => p.dieta === 'unikac').map(p => p.nazwa);
+  const ostroznie = dane.produkty.filter(p => p.dieta === 'ostroznie').map(p => p.nazwa);
+
+  /* Co trzeba zjesc najpierw - to powinno wyladowac w pierwszych obiadach,
+     a nie wyladowac w smieciach. */
+  /* Rzeczy "do unikania" nie trafiaja na liste "zjedzcie najpierw" - inaczej
+     pytanie samo sobie przeczy: raz kaze ich uzyc, raz ich zakazuje. */
+  const pilne = dane.produkty.filter(p => Number(p.ilosc) > 0 && pilny(p) && p.dieta !== 'unikac')
+                  .sort((a,b) => zostaloDni(a) - zostaloDni(b))
+                  .map(p => p.nazwa + ' (' + Math.max(0, zostaloDni(p)) + ' dni)');
+
+  let t = dni > 1
+    ? 'Zaproponuj nam obiady na ' + dni + ' dni — na każdy dzień coś innego.\n'
+    : 'Co ugotować dziś na obiad? Daj 3 pomysły.\n';
+
+  t += '\nJemy lekkostrawnie i NISKOTŁUSZCZOWO. Oto nasze zasady:\n\n' +
+       (dane.zasady || '(zasady jeszcze nie wpisane)').trim();
+
+  if ((dane.nawyki || '').trim())
+    t += '\n\n--- CO JEST U NAS STAŁE ---\n' + dane.nawyki.trim();
+
+  t += '\n\n--- CO MAMY W DOMU ---\n' + spisDomu();
+
+  if (pilne.length)
+    t += '\n\nTo się kończy najszybciej, wykorzystajcie to w pierwszej kolejności: ' +
+         pilne.join(', ') + '.';
+  if (unikac.length)
+    t += '\n\nTego mamy, ale mamy UNIKAĆ — nie używajcie: ' + unikac.join(', ') + '.';
+  if (ostroznie.length)
+    t += '\n\nTego używajcie oszczędnie: ' + ostroznie.join(', ') + '.';
+
+  t += '\n\n--- JAK MA WYGLĄDAĆ ODPOWIEDŹ ---\n' +
+       (dni > 1
+         ? '1. Dla każdego dnia: nazwa obiadu, składniki i krótko jak zrobić.\n' +
+           '2. Opieraj się przede wszystkim na tym, co już mamy.\n' +
+           '3. Na końcu JEDNA lista zakupów — tylko to, czego nam brakuje, ' +
+           'zebrane razem dla wszystkich ' + dni + ' dni.\n'
+         : '1. Dla każdego pomysłu: składniki i krótko jak zrobić.\n' +
+           '2. Opieraj się na tym, co już mamy.\n' +
+           '3. Jeśli czegoś brakuje, wypisz to osobno na końcu.\n') +
+       '4. Bez smażenia na głębokim tłuszczu. Gotowanie, duszenie, pieczenie.\n' +
+       '5. Pisz prosto, po polsku, bez wstępów.';
+
+  return t;
 }
 
 async function doSchowka(tekst, komunikat){
@@ -829,12 +864,12 @@ async function doSchowka(tekst, komunikat){
   }catch(e){ return false; }
 }
 
-function pokazPytanie(naTydzien){
-  $('#pytanie-tekst').value = zbudujPytanie(naTydzien);
+function pokazPytanie(dni){
+  $('#pytanie-tekst').value = zbudujPytanie(dni);
   $('#okno-pytanie').classList.add('akt');
 }
-$('#btn-pytanie').onclick         = () => pokazPytanie(false);
-$('#btn-pytanie-tydzien').onclick = () => pokazPytanie(true);
+$('#btn-pytanie').onclick     = () => pokazPytanie(1);
+$('#btn-pytanie-dni').onclick = () => pokazPytanie(Number($('#ile-dni').value) || 5);
 $('#pytanie-zamknij').onclick     = () => $('#okno-pytanie').classList.remove('akt');
 
 $('#pytanie-kopiuj').onclick = async () => {
@@ -848,6 +883,13 @@ $('#pytanie-kopiuj').onclick = async () => {
 };
 
 /* ---------------- dieta ---------------- */
+
+$('#btn-nawyki').onclick = () => {
+  dane.nawyki = $('#nawyki').value;
+  zapiszCache();
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'nawyki', wartosc: dane.nawyki });
+  alert('Zapisane. Od teraz propozycje nie będą powtarzać tego, co i tak macie ustalone.');
+};
 
 $('#btn-zasady').onclick = () => {
   dane.zasady = $('#zasady').value;
@@ -923,7 +965,9 @@ $$('.okno').forEach(o => o.onclick = (e) => { if (e.target === o) o.classList.re
 
 history.scrollRestoration = 'manual';
 wczytajCache();
+if (!dane.nawyki) dane.nawyki = "Śniadanie: jogurt — codziennie, to się nie zmienia. Nie proponujcie śniadań.\nObiad gotujemy w domu.\nBez smażenia na głębokim tłuszczu.";
 $('#zasady').value = dane.zasady;
+$('#nawyki').value = dane.nawyki;
 rysujSpizarnie();
 
 (async function start(){
