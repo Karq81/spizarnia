@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spiżarnia</title>
 <meta name="theme-color" content="#2f4a36">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="ikony/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="ikony/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spiżarnia">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -928,5 +935,12 @@ ol.kroki li{margin-bottom:7px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
 <script src="app.js?v=43"></script>
+<script>
+/* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
+   pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
+   aplikacja dziala dalej normalnie, wiec nic nie przerywamy. */
+if ('serviceWorker' in navigator)
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
 </body>
 </html>
