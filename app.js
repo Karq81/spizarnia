@@ -1116,3 +1116,159 @@ $('#btn-mik-zakupy').onclick = function(){
   sluchaj($('#dopisek'), this, null);
   this.textContent = slucha ? '⏹' : '🎤';
 };
+
+/* ======================================================================
+   PRZEPIS
+
+   Wklejamy link albo same skladniki, a aplikacja mowi, co z tego jest
+   w domu, a czego brakuje. Braki jednym dotknieciem ida na liste zakupow.
+
+   Linku nie da sie pobrac wprost z przegladarki (blokada CORS), wiec
+   strone czyta funkcja "przepis" na Supabase i oddaje gotowa liste.
+   ====================================================================== */
+
+/* Slowa, ktore nic nie mowia o tym, CO to za produkt. */
+const SMIECI_SKLADNIK = new Set([
+  'np','ok','okolo','ewentualnie','opcjonalnie','mozna','wedlug','wg','smaku',
+  'lub','albo','oraz','do','po','na','ze','za','bez','pod','przy','ale',
+  'duzych','duze','duza','duzy','malych','male','mala','maly','sredniej','sredni','srednie',
+  'wielkosci','sztuki','sztuk','kawalek','kawalki','plaster','plastry','plasterki',
+  'prawdziwe','prawdziwy','ulubiony','ulubiona','ulubione','dowolny','dowolna',
+  'swieze','swiezy','swieza','suszony','suszona','suszone','mrozony','mrozona','mrozone',
+  'mielony','mielona','mielone','starty','starta','starte','posiekany','posiekana',
+  'drobny','drobna','drobne','gruby','gruba','plynny','plynna','gesty','gesta',
+  'kwasna','slodki','slodka','gorzka','naturalny','naturalna',
+  'pol','polowa','polowki','cwierc','szczypta','garsc','czubate','plaskie','pelna',
+  'lyzka','lyzki','lyzek','lyzeczka','lyzeczki','lyzeczek',
+  'szklanka','szklanki','szklanek','kostka','kostki','zabek','zabki','zabkow',
+  'woda','wody','temperaturze','pokojowej','ciepla','zimna'
+]);
+
+/* Z linii "400 g maki pszennej" zostaje "maki pszennej". */
+function rdzenSkladnika(linia){
+  return naSlowa(linia)
+    .filter(s => !/^[\d]/.test(s))
+    .filter(s => !JEDNOSTKI[s])
+    .filter(s => !SMIECI_SKLADNIK.has(s))
+    .filter(s => s.length >= 3)
+    .join(' ');
+}
+
+const naWykonczeniu = (p) => Number(p.ilosc) <= Number(p.minimum || 0);
+
+function ocenSkladnik(linia){
+  const rdzen = rdzenSkladnika(linia);
+  const p = rdzen ? dopasujProdukt(rdzen) : null;
+  if (!p)                    return { linia, produkt: null, stan: 'brak' };
+  if (Number(p.ilosc) <= 0)  return { linia, produkt: p,    stan: 'brak' };
+  if (naWykonczeniu(p))      return { linia, produkt: p,    stan: 'malo' };
+  return                            { linia, produkt: p,    stan: 'jest' };
+}
+
+let ostatniPrzepis = null;
+
+function pokazPrzepis(tytul, zrodlo, linie){
+  const cel = $('#wynik-przepisu');
+  const oceny = linie.map(ocenSkladnik);
+  ostatniPrzepis = { tytul, zrodlo, oceny };
+
+  const brakuje = oceny.filter(o => o.stan !== 'jest').length;
+  const IKONA = { jest: '✓', malo: '!', brak: '✗' };
+  const OPIS  = {
+    jest: (p) => 'macie: ' + ladnaIlosc(p.ilosc) + ' ' + p.jednostka,
+    malo: (p) => 'zostało tylko ' + ladnaIlosc(p.ilosc) + ' ' + p.jednostka,
+    brak: (p) => p ? 'skończyło się' : 'nie ma tego w spiżarni'
+  };
+
+  let html =
+    '<div style="height:12px"></div>' +
+    '<div class="sekcja"><h2>' + bezpieczny(tytul || 'Przepis') +
+      (zrodlo ? ' <span style="font-weight:400;color:var(--szary)">· ' + bezpieczny(zrodlo) + '</span>' : '') +
+    '</h2><div class="lista">';
+
+  for (const o of oceny){
+    html +=
+      '<div class="skl ' + o.stan + '">' +
+        '<div class="ikona">' + IKONA[o.stan] + '</div>' +
+        '<div class="tresc">' +
+          '<div class="co">' + bezpieczny(o.linia) + '</div>' +
+          '<div class="skad">' + OPIS[o.stan](o.produkt) + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  html += '</div></div><div style="height:10px"></div>';
+
+  html += brakuje
+    ? '<button class="btn glowny pelny" id="btn-dorzuc">Dorzuć brakujące do zakupów (' + brakuje + ')</button>'
+    : '<div class="notka">Macie wszystko. Można gotować. 🍲</div>';
+
+  cel.innerHTML = html;
+  const btn = $('#btn-dorzuc');
+  if (btn) btn.onclick = dorzucBrakujace;
+  cel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function dorzucBrakujace(){
+  if (!ostatniPrzepis) return;
+  let ile = 0;
+
+  for (const o of ostatniPrzepis.oceny){
+    if (o.stan === 'jest') continue;
+
+    if (o.produkt){
+      if (!o.produkt.chce_kupic){
+        o.produkt.chce_kupic = true;
+        dopiszDoKolejki('zapisz', 'produkty', o.produkt);
+        ile++;
+      }
+    } else {
+      const nazwa = o.linia.slice(0, 90);
+      if (dane.dopiski.some(d => d.nazwa === nazwa)) continue;
+      const w = { id: nowyId(), nazwa, kupione: false };
+      dane.dopiski.push(w);
+      dopiszDoKolejki('zapisz', 'dopiski', w);
+      ile++;
+    }
+  }
+
+  rysujSpizarnie(); rysujZakupy();
+  alert(ile ? ('Dorzucone do zakupów: ' + ile + '.') : 'To już było na liście.');
+}
+
+/* --- wklejony link --- */
+
+$('#btn-przepis').onclick = async function(){
+  const adres = ($('#przepis-link').value || '').trim();
+  if (!adres) return alert('Wklej najpierw link do przepisu.');
+  if (!db)    return alert('Najpierw trzeba się zalogować.');
+
+  const stary = this.textContent;
+  this.disabled = true; this.textContent = 'Czytam stronę…';
+  try {
+    const { data, error } = await db.functions.invoke('przepis', { body: { url: adres } });
+    if (error || !data || data.blad){
+      const powod = (data && data.blad) || 'Nie udało się odczytać tej strony.';
+      alert(powod + '\n\nMożesz wkleić same składniki — przycisk niżej.');
+    } else {
+      pokazPrzepis(data.tytul, data.zrodlo, data.skladniki);
+    }
+  } catch (e){
+    alert('Nie udało się połączyć. Sprawdź zasięg i spróbuj jeszcze raz.');
+  }
+  this.disabled = false; this.textContent = stary;
+};
+
+/* --- wklejone skladniki --- */
+
+$('#btn-przepis-recznie').onclick = () => {
+  const b = $('#przepis-recznie');
+  b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  if (b.style.display === 'block') $('#przepis-tekst').focus();
+};
+
+$('#btn-przepis-sprawdz').onclick = () => {
+  const linie = ($('#przepis-tekst').value || '')
+    .split('\n').map(s => s.replace(/^[\s•\-–—*]+/, '').trim()).filter(Boolean);
+  if (!linie.length) return alert('Wklej składniki — każdy w nowej linii.');
+  pokazPrzepis('Wklejony przepis', '', linie);
+};

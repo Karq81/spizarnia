@@ -72,6 +72,14 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .poz .nazwa{font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .poz .pod{font-size:13px;color:var(--szary);margin-top:1px}
 .poz.brak .nazwa{color:var(--czerwien)}
+.skl{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--linia)}
+.skl:first-child{border-top:0}
+.skl .ikona{flex:none;width:20px;text-align:center;font-size:15px;line-height:1.35}
+.skl .tresc{flex:1;min-width:0}
+.skl .tresc .co{font-size:14px;line-height:1.35}
+.skl .tresc .skad{font-size:12px;color:var(--szary);margin-top:1px}
+.skl.jest .co{color:var(--szary)}
+.skl.brak .co{font-weight:600}
 .koszyk{flex:none;width:40px;height:40px;border:1px solid var(--linia);background:transparent;
   border-radius:11px;font-size:18px;line-height:1;cursor:pointer;opacity:.4;padding:0}
 .koszyk.akt{opacity:1;background:var(--zielen-jasna);border-color:var(--zielen)}
@@ -258,6 +266,30 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
   <!-- ========== KUCHNIA ========== -->
   <section class="widok" id="w-kuchnia">
+    <div class="notka">
+      <b>Masz przepis?</b><br>
+      Wklej link do przepisu albo same składniki. Sprawdzę, co z tego macie w domu,
+      czego brakuje — i jednym dotknięciem dorzucę braki do listy zakupów.
+    </div>
+    <div class="pole">
+      <label for="przepis-link">Link do przepisu</label>
+      <input id="przepis-link" type="url" inputmode="url" autocomplete="off"
+             placeholder="https://aniagotuje.pl/przepis/...">
+    </div>
+    <button class="btn glowny pelny" id="btn-przepis">Sprawdź, czego brakuje</button>
+    <div style="height:8px"></div>
+    <button class="btn pelny" id="btn-przepis-recznie">albo wklej same składniki</button>
+    <div id="przepis-recznie" style="display:none">
+      <div style="height:8px"></div>
+      <div class="pole">
+        <label for="przepis-tekst">Składniki — każdy w nowej linii</label>
+        <textarea id="przepis-tekst" rows="7" placeholder="400 g mąki&#10;2 jajka&#10;szklanka mleka"></textarea>
+      </div>
+      <button class="btn glowny pelny" id="btn-przepis-sprawdz">Sprawdź te składniki</button>
+    </div>
+    <div id="wynik-przepisu"></div>
+    <div style="height:18px"></div>
+
     <div class="notka">
       <b>Co dziś ugotować?</b><br>
       Zbiorę to, co macie teraz w domu, razem z Waszymi zasadami diety, i przygotuję gotowe pytanie.
@@ -447,6 +479,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
