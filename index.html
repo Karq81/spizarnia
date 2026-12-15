@@ -264,6 +264,10 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .skaner-panel .dwa{display:flex;gap:8px}
 .skaner-panel .dwa .btn{flex:1}
 
+.wyprawa{background:var(--karta);border:1px solid var(--linia);border-radius:12px;
+  padding:11px 12px;margin:0 0 9px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:pre-wrap;word-break:break-word;overflow-x:auto;color:var(--tekst)}
+
 .sciezka-poz{display:flex;align-items:center;gap:9px;background:var(--karta);
   border:1px solid var(--linia);border-radius:11px;padding:9px 11px;margin-bottom:6px}
 .sciezka-poz .nm{flex:1;font-size:14.5px;font-weight:600}
@@ -346,6 +350,17 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
         Czego tu nie ma, dopiszesz ręcznie w zakładce <b>Lista</b>.
       </div>
       <div style="height:12px"></div>
+      <button class="btn pelny" id="btn-wyprawy">📋 Kolejność z ostatnich zakupów</button>
+      <div id="wyprawy-edytor" style="display:none">
+        <div style="height:10px"></div>
+        <div class="notka">
+          Aplikacja zapisuje tylko to, <b>w jakiej kolejności</b> rzeczy lądowały w wózku —
+          nazwę, alejkę i godzinę. Żadnej lokalizacji, żadnych cen, żadnego śledzenia.<br>
+          Sama nic z tym nie robi. Skopiuj to i wklej mi w rozmowie, a poprawię kolejność alejek.
+        </div>
+        <div id="wyprawy-lista"></div>
+      </div>
+      <div style="height:8px"></div>
       <button class="btn pelny" id="btn-sciezka">⇅ Kolejność alejek w sklepie</button>
       <div id="sciezka-edytor" style="display:none">
         <div style="height:10px"></div>
@@ -626,6 +641,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

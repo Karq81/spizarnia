@@ -115,7 +115,7 @@ const dzisiaj = () => new Date().toISOString().slice(0,10);
 /* ---------------- stan ---------------- */
 
 let db        = null;      // klient Supabase
-let dane      = { produkty: [], dopiski: [], zasady: '' };
+let dane      = { produkty: [], dopiski: [], zasady: '', wyprawy: [] };
 let kolejka   = [];        // zmiany czekające na wysłanie
 let polaczony = false;
 let ladowanie = false;
@@ -152,7 +152,7 @@ function zapiszCache(){
 function wczytajCache(){
   try{
     const d = JSON.parse(localStorage.getItem(KLUCZ_CACHE));
-    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', ...d };
+    if (d && Array.isArray(d.produkty)) dane = { dopiski: [], zasady: '', wyprawy: [], ...d };
   }catch(e){}
   try{
     const k = JSON.parse(localStorage.getItem(KLUCZ_KOLEJKA));
@@ -280,16 +280,18 @@ async function pobierzWszystko(){
   if (kolejka.length){ wyslijKolejke(); return; }   // najpierw wyślij swoje
   ladowanie = true;
   try{
-    const [p, d, u] = await Promise.all([
+    const [p, d, u, w] = await Promise.all([
       db.from('produkty').select('*'),
       db.from('dopiski').select('*'),
-      db.from('ustawienia').select('*')
+      db.from('ustawienia').select('*'),
+      db.from('wyprawy').select('*').order('kiedy', { ascending: false }).limit(12)
     ]);
     if (p.error) throw p.error;
     if (d.error) throw d.error;
 
     dane.produkty = p.data || [];
     dane.dopiski  = d.data || [];
+    dane.wyprawy  = (w && !w.error && w.data) || dane.wyprawy || [];
     const ust = {};
     for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
     dane.zasady = ust.zasady || dane.zasady || '';
@@ -1493,6 +1495,7 @@ async function otworzSkaner(){
   $('#skaner').classList.add('akt');
   skanPauza = false; ostatniKod = ''; czekajacyKod = null;
   wzieteTeraz = new Map();
+  wyprawa = { id: nowyId(), sklep: sklepAkt, kiedy: new Date().toISOString(), pozycje: [] };
   $('#skaner-panel').style.display = 'none';
   rysujWyborSklepu();
   rysujListeSklepowa();
@@ -1537,6 +1540,7 @@ function wczytajSkrypt(adres){
 }
 
 function zamknijSkaner(){
+  zapiszWyprawe();
   skanPauza = true;
   try { czytnikZX && czytnikZX.reset(); } catch(e){}
   czytnikZX = null;
@@ -1582,7 +1586,8 @@ function przyjmijSztuke(p){
   zadrgaj(70);
   mowSkanerem('✓ <b>' + bezpieczny(p.nazwa) + '</b> — macie teraz ' +
               ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka), true);
-  wzieteTeraz.set(p.id, { typ:'produkt', id:p.id, nazwa:p.nazwa });
+  wzieteTeraz.set(p.id, { typ:'produkt', id:p.id, nazwa:p.nazwa, alejka: alejkaDla(p) });
+  zapiszWPrawieKrok(p.nazwa, alejkaDla(p));
   rysujListeSklepowa();
   odswiezLicznik();
 }
@@ -1657,7 +1662,8 @@ $('#panel-zapisz').onclick = () => {
     if (d){ dane.dopiski = dane.dopiski.filter(x => x !== d); dopiszDoKolejki('skasuj', 'dopiski', d); }
     zadrgaj(70);
     mowSkanerem('✓ <b>' + bezpieczny(nazwa) + '</b> — zapamiętane i w spiżarni', true);
-    wzieteTeraz.set(w.id, { typ:'produkt', id:w.id, nazwa:w.nazwa });
+    wzieteTeraz.set(w.id, { typ:'produkt', id:w.id, nazwa:w.nazwa, alejka: alejkaDla(w) });
+    zapiszWPrawieKrok(w.nazwa, alejkaDla(w));
     rysujListeSklepowa();
     odswiezLicznik();
   }
@@ -1780,17 +1786,14 @@ function dotknijPozycjeSklepowa(id){
   if (wzieteTeraz.has(id)) return cofnijWziecie(id);
 
   const p = dane.produkty.find(x => x.id === id);
-  if (p){
-    wzieteTeraz.set(id, { typ:'produkt', id, nazwa:p.nazwa, alejka: alejkaDla(p) });
-    przyjmijSztuke(p);
-    return;
-  }
+  if (p){ przyjmijSztuke(p); return; }
   const d = dane.dopiski.find(x => x.id === id);
   if (d){
     wzieteTeraz.set(id, { typ:'dopisek', id, nazwa:d.nazwa, dopisek:d, alejka: zgadnijAlejke(d.nazwa) || 'inne' });
     dane.dopiski = dane.dopiski.filter(x => x !== d);
     dopiszDoKolejki('skasuj', 'dopiski', d);
     zadrgaj(60);
+    zapiszWPrawieKrok(d.nazwa, zgadnijAlejke(d.nazwa) || 'inne');
     mowSkanerem('✓ <b>' + bezpieczny(d.nazwa) + '</b> — w wózku', true);
     rysujListeSklepowa(); rysujZakupy();
   }
@@ -1812,6 +1815,7 @@ function cofnijWziecie(id){
     dane.dopiski.push(w.dopisek);
     dopiszDoKolejki('zapisz', 'dopiski', w.dopisek);
   }
+  cofnijKrokWyprawy(w.nazwa);
   mowSkanerem('Cofnięte: ' + bezpieczny(w.nazwa));
   rysujListeSklepowa(); rysujZakupy(); rysujSpizarnie();
 }
@@ -1885,4 +1889,88 @@ $('#btn-sciezka').onclick = () => {
   const widac = b.style.display !== 'none';
   b.style.display = widac ? 'none' : 'block';
   if (!widac){ rysujWyborSklepu(); rysujSciezke(); }
+};
+
+/* ======================================================================
+   PAMIEC WYPRAW DO SKLEPU
+
+   Aplikacja zapisuje, w jakiej kolejnosci rzeczy ladowaly w wozku.
+   Sama z tego nic nie wnioskuje i niczego nie przestawia - to notatka
+   do pokazania czlowiekowi, zeby dalo sie poprawic kolejnosc alejek.
+
+   Zapisujemy tylko to, co i tak jest w aplikacji: nazwe, alejke i
+   godzine. Zadnej lokalizacji, zadnych cen, zadnego sledzenia w tle.
+   ====================================================================== */
+
+let wyprawa = null;
+
+function zapiszWPrawieKrok(nazwa, alejka){
+  if (!wyprawa) return;
+  wyprawa.pozycje.push({ nazwa, alejka, czas: new Date().toISOString().slice(11,16) });
+}
+
+function cofnijKrokWyprawy(nazwa){
+  if (!wyprawa) return;
+  for (let i = wyprawa.pozycje.length - 1; i >= 0; i--)
+    if (wyprawa.pozycje[i].nazwa === nazwa){ wyprawa.pozycje.splice(i, 1); return; }
+}
+
+function zapiszWyprawe(){
+  if (!wyprawa || !wyprawa.pozycje.length){ wyprawa = null; return; }
+  dane.wyprawy = [wyprawa, ...(dane.wyprawy || [])].slice(0, 12);
+  dopiszDoKolejki('zapisz', 'wyprawy', wyprawa);
+  wyprawa = null;
+}
+
+/* Kolejnosc alejek tak, jak naprawde sie szlo - wedlug pierwszego trafienia. */
+function alejkiZWyprawy(w){
+  const widziane = [];
+  for (const p of w.pozycje || [])
+    if (p.alejka && !widziane.includes(p.alejka)) widziane.push(p.alejka);
+  return widziane;
+}
+
+function opisWyprawy(w){
+  const d = new Date(w.kiedy);
+  const sklep = (SKLEPY.find(s => s.id === w.sklep) || {}).nazwa || w.sklep || 'sklep';
+  const data = isNaN(d) ? '' : d.toLocaleDateString('pl-PL') + ' ' +
+               d.toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit' });
+
+  let txt = sklep + ', ' + data + ' — ' + (w.pozycje || []).length + ' rzeczy\n';
+  txt += 'Szliśmy tak: ' + alejkiZWyprawy(w).map(nazwaAlejki).join(' → ') + '\n';
+  (w.pozycje || []).forEach((p, i) => {
+    txt += (i + 1) + '. ' + p.nazwa + '  (' + nazwaAlejki(p.alejka) + ')\n';
+  });
+  return txt;
+}
+
+function pokazWyprawy(){
+  const cel = $('#wyprawy-lista');
+  const lista = (dane.wyprawy || []).slice(0, 3);
+  if (!lista.length){
+    cel.innerHTML = '<div class="notka">Jeszcze nie było zakupów z tym ekranem. ' +
+      'Po pierwszym wyjściu pojawi się tu kolejność, w jakiej braliście rzeczy.</div>';
+    return;
+  }
+  cel.innerHTML = lista.map(w =>
+    '<pre class="wyprawa">' + bezpieczny(opisWyprawy(w)) + '</pre>').join('') +
+    '<button class="btn pelny" id="btn-kopiuj-wyprawy">Skopiuj — wklej mi to w rozmowie</button>';
+
+  $('#btn-kopiuj-wyprawy').onclick = async () => {
+    const txt = 'Byliśmy na zakupach. Braliśmy rzeczy w takiej kolejności:\n\n' +
+                lista.map(opisWyprawy).join('\n');
+    try {
+      await navigator.clipboard.writeText(txt);
+      alert('Skopiowane. Wklej mi to w rozmowie, a poprawię kolejność alejek.');
+    } catch(e){
+      alert('Nie udało się skopiować. Zaznacz tekst palcem i skopiuj ręcznie.');
+    }
+  };
+}
+
+$('#btn-wyprawy').onclick = () => {
+  const b = $('#wyprawy-edytor');
+  const widac = b.style.display !== 'none';
+  b.style.display = widac ? 'none' : 'block';
+  if (!widac) pokazWyprawy();
 };
