@@ -18,6 +18,7 @@ const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
 const KLUCZ_STARY   = 'spizarnia.v1';      // wersja sprzed wspólnej bazy
 const KLUCZ_MAIL    = 'spizarnia.mail';
+const KLUCZ_JA      = 'spizarnia.ja';      // kim jest wlasciciel TEGO telefonu
 
 const KATEGORIE = {
   lodowka:    'Lodówka',
@@ -246,6 +247,34 @@ window.addEventListener('offline', odswiezStan);
 setInterval(() => { if (kolejka.length) wyslijKolejke(); }, 20000);
 
 /* ---------------- logowanie ---------------- */
+
+/* Po zmianie osoby wszystko, co od niej zalezy, ma sie przerysowac. */
+function rysujWszystko(){
+  rysujSpizarnie();
+  rysujZakupy();
+  rysujPosilki();
+  if (typeof PRZEPISY !== 'undefined' && PRZEPISY.length) rysujPrzepisy();
+}
+
+function pokazKtoJa(){
+  const el = $('#ja');
+  $('#ja-guziki').innerHTML = osoby()
+    .map(o => '<button data-ja="' + bezpieczny(o) + '">' + bezpieczny(o) + '</button>').join('');
+  el.classList.add('widac');
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'zmien-ja') pokazKtoJa();
+});
+
+$('#ja-guziki').onclick = (e) => {
+  const b = e.target.closest('[data-ja]');
+  if (!b) return;
+  ustawJa(b.dataset.ja);
+  osobaAkt = b.dataset.ja;
+  $('#ja').classList.remove('widac');
+  rysujWszystko();
+};
 
 async function zalogowany(){
   if (!db) return false;
@@ -1122,6 +1151,10 @@ rysujSpizarnie();
 
   if (!(await zalogowany())){ pokazBrame(); return; }
   await pobierzWszystko();
+  /* Imiona znamy dopiero po pobraniu ustawien, wiec pytamy teraz, a nie
+     przed zalogowaniem. */
+  if (!osoby().includes(ktoJa())) pokazKtoJa();
+  else { osobaAkt = ktoJa(); rysujWszystko(); }
   nasluchuj();
 })();
 
@@ -2515,7 +2548,13 @@ function dzienNaStart(){
 }
 
 let wybranyDzien = dzienNaStart();
-let osobaAkt     = 'Michał';
+/* Kim jestem na tym telefonie. Siedzi w pamieci przegladarki, a nie we
+   wspolnej bazie - bo kazdy telefon ma inna odpowiedz, a dane i tak sa
+   wspolne. Drugie konto byloby do tego niepotrzebne. */
+const ktoJa    = () => localStorage.getItem(KLUCZ_JA) || null;
+const ustawJa  = (kto) => localStorage.setItem(KLUCZ_JA, kto);
+
+let osobaAkt = ktoJa() || 'Michał';
 
 function posilkiDnia(data){
   return (dane.naJutro || []).filter(x => String(x.dzien).slice(0,10) === data);
@@ -2634,6 +2673,12 @@ function rysujPosilki(){
   $('#jutro-osoby').innerHTML = osoby().map(o =>
     '<button data-osoba="' + bezpieczny(o) + '"' +
       (o === osobaAkt ? ' class="akt"' : '') + '>' + bezpieczny(o) + '</button>').join('');
+
+  const ja = ktoJa();
+  if ($('#ten-telefon'))
+    $('#ten-telefon').innerHTML = ja
+      ? 'Ten telefon: <b>' + bezpieczny(ja) + '</b> · <button id="zmien-ja">zmień</button>'
+      : '<button id="zmien-ja">Powiedz, kim jesteś</button>';
 
   const zest = dane.zestawy || [];
   $('#jutro-zestawy').innerHTML = zest.length

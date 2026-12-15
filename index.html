@@ -352,6 +352,20 @@ ol.kroki li{margin-bottom:7px}
 .stan.blad{background:var(--czerwien-tlo);color:var(--czerwien);border-bottom-color:#eccfc9}
 
 /* --- ekran logowania --- */
+.zaslona{position:fixed;inset:0;z-index:70;background:var(--tlo);
+  display:none;align-items:center;justify-content:center;padding:24px}
+.zaslona.widac{display:flex}
+.zaslona-srodek{width:100%;max-width:420px;text-align:center}
+.zaslona-srodek h2{font-size:26px;margin:0 0 8px}
+.zaslona-srodek p{color:var(--szary);font-size:14px;margin:0 0 22px;line-height:1.5}
+#ja-guziki{display:flex;flex-direction:column;gap:10px}
+#ja-guziki button{min-height:62px;border:2px solid var(--zielen);background:var(--karta);
+  color:var(--zielen);border-radius:14px;font:inherit;font-size:19px;font-weight:700;cursor:pointer}
+#ja-guziki button:active{background:var(--zielen);color:#f7f3ea}
+.ten-telefon{font-size:12.5px;color:var(--szary);margin:2px 0 10px;text-align:center}
+.ten-telefon button{border:0;background:none;color:var(--zielen);font:inherit;font-size:12.5px;
+  font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px}
+
 .brama{
   position:fixed;inset:0;z-index:80;background:var(--tlo);
   display:none;align-items:center;justify-content:center;padding:22px;
@@ -591,6 +605,7 @@ ol.kroki li{margin-bottom:7px}
     <div class="dzien-opis" id="dzien-opis"></div>
 
     <div class="osoby" id="jutro-osoby"></div>
+    <div class="ten-telefon" id="ten-telefon"></div>
     <div class="zestawy" id="jutro-zestawy"></div>
 
     <div class="pole">
@@ -881,6 +896,14 @@ ol.kroki li{margin-bottom:7px}
 
 
 <!-- ekran logowania -->
+<div class="zaslona" id="ja">
+  <div class="zaslona-srodek">
+    <h2>Kim jesteś?</h2>
+    <p>Pytam raz. Ten telefon zapamięta wybór, a spiżarnię i zakupy macie wspólne.</p>
+    <div id="ja-guziki"></div>
+  </div>
+</div>
+
 <div class="brama" id="brama">
   <div class="srodek">
     <div class="znak">🧺</div>
@@ -934,7 +957,7 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 <script>
 /* Rejestracja service workera - dzieki niej aplikacja instaluje sie na
    pulpicie i otwiera bez paska przegladarki. Gdyby sie nie udalo,
