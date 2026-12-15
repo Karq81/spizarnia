@@ -2921,6 +2921,29 @@ function talerze(){
   return biorace.map(k => ({ kto: k, udzial: wagaOsoby(k) / suma }));
 }
 
+/* Co dzieje sie ze skladnikiem w garnku. Makaron i ryz chlona wode i
+   wazą po ugotowaniu dwa-trzy razy tyle, mieso wode traci, sos odparowuje.
+   Naklada sie GOTOWE jedzenie, wiec talerz musi byc liczony po ugotowaniu,
+   nie z surowych gramatur.
+
+   To sa typowe wartosci, nie pomiar - dlatego aplikacja pisze przy nich
+   "w przyblizeniu" i podaje tez sposob dokladny: zwazyc cale danie. */
+const PO_UGOTOWANIU = [
+  [/makaron|spaghetti|penne|fusilli|nudle/i,        2.4],
+  [/ry[żz]\b|basmati|d[łl]ugoziarnist/i,            2.8],
+  [/kuskus|kasza|p[łl]atki owsiane/i,               2.8],
+  [/mi[ęe]so|miel|kurczak|indyk|wo[łl]owin|schab|dorsz|mintaj|[łl]oso|ryba|szynka|boczek|kie[łl]bas|parówk/i, 0.75],
+  [/ziemniak/i,                                     0.95],
+  [/passata|pomidory z puszki|przecier/i,           0.8],
+  [/cukini|bak[łl]a[żz]an|marchew|papryk|pak choi|seler|kapust|warzyw|pieczark/i, 0.8],
+  [/jajk|jaj\b/i,                                   0.9],
+];
+const mnoznikGotowania = (nazwa) => {
+  const n = String(nazwa || '');
+  for (const [wzor, x] of PO_UGOTOWANIU) if (wzor.test(n)) return x;
+  return 1;                       // ser, smietana, majonez, dzem - bez zmian
+};
+
 /* Rozklad na talerze liczy sie TYLKO z tego, co da sie zwazyc.
    "Peczek kopru" i "olej do smazenia" nie maja gramatury, wiec ida
    osobno jako "do smaku" - zmyslanie ich wagi byloby gorsze niz
@@ -2929,8 +2952,12 @@ function naTalerze(pr, mnoznik){
   const wazone = [], doSmaku = [];
   for (const s of pr.skladniki){
     const m = String(s.ile || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
-    if (m) wazone.push({ nazwa: s.nazwa, ile: Number(m[1].replace(',', '.')) * mnoznik,
-                         jedn: m[2].toLowerCase() });
+    if (m){
+      const surowe = Number(m[1].replace(',', '.')) * mnoznik;
+      wazone.push({ nazwa: s.nazwa, surowe,
+                    ile: surowe * mnoznikGotowania(s.nazwa),
+                    jedn: m[2].toLowerCase() });
+    }
     else doSmaku.push(s.nazwa + ' — ' + skalujIlosc(s.ile, mnoznik));
   }
   return { wazone, doSmaku };
@@ -3067,16 +3094,24 @@ function rozkladNaTalerze(pr, mnoznik){
     const razem = wazone.reduce((x, s) => x + s.ile * t.udzial, 0);
     return '<div class="talerz">' +
       '<div class="talerz-kto">' + bezpieczny(t.kto) +
-        '<span>' + Math.round(razem) + ' g składników</span></div>' +
+        '<span>≈ ' + Math.round(razem) + ' g</span></div>' +
       '<ul>' + poz + '</ul></div>';
   }).join('');
 
-  return '<h3>Ile nałożyć <span>odmierz składniki na wadze</span></h3>' +
+  const calosc = wazone.reduce((x, s) => x + s.ile, 0);
+  const udzialy = talerze()
+    .map(t => bezpieczny(t.kto) + ' ' + Math.round(t.udzial * 100) + '%')
+    .join(' · ');
+
+  return '<h3>Ile nałożyć <span>waga po ugotowaniu</span></h3>' +
     '<div class="talerze">' + kolumny + '</div>' +
-    (doSmaku.length
-      ? '<div class="talerze-uwaga">Nie liczę do wagi: ' +
-        bezpieczny(doSmaku.join(' · ')) + '</div>'
-      : '');
+    '<div class="talerze-dokladnie"><b>Dokładniej:</b> zważ całe gotowe danie ' +
+      '(bez garnka) i podziel — ' + udzialy + '. ' +
+      'Wyjdzie z tego jakieś ' + Math.round(calosc / 10) * 10 + ' g.</div>' +
+    '<div class="talerze-uwaga">Wagi po ugotowaniu są w przybliżeniu — makaron ' +
+      'i ryż chłoną wodę, mięso ją traci, sos odparowuje.' +
+      (doSmaku.length ? '<br>Nie liczę do wagi: ' + bezpieczny(doSmaku.join(' · ')) : '') +
+    '</div>';
 }
 
 function rozwinPrzepis(pr, brak){
