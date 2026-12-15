@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 14;
+const WERSJA_DANYCH = 15;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -2940,8 +2940,20 @@ $('#btn-wyprawy').onclick = () => {
 
 const naWage = (p) => /^(g|ml|gram|mililitr)/i.test(String(p.jednostka || ''));
 
-function wartosciDla(p, ilosc){
-  if (!p || p.kcal === null || p.kcal === undefined || p.kcal === '') return null;
+/* Pole "kcal" znaczy co innego zaleznie od jednostki produktu: przy
+   jajkach na sztuki to jedno jajko, przy miesie na wage - 100 g.
+   Gdy porcja jest podana w gramach, a produkt stoi w opakowaniach,
+   siegamy po kcal100 - te sa zawsze na 100 g. */
+function wartosciDla(p, ilosc, jednostkaPorcji){
+  if (!p) return null;
+  const wGramach = /^(g|ml)$/i.test(String(jednostkaPorcji || ''));
+  if (wGramach && p.kcal100 !== null && p.kcal100 !== undefined && p.kcal100 !== ''){
+    const m = Number(ilosc) / 100;
+    const l = (x) => Math.round((Number(x || 0) * m) * 10) / 10;
+    return { kcal: Math.round(Number(p.kcal100) * m), bialko: l(p.bialko100),
+             tluszcz: l(p.tluszcz100), wegle: l(p.wegle100) };
+  }
+  if (p.kcal === null || p.kcal === undefined || p.kcal === '') return null;
   const mnoznik = naWage(p) ? Number(ilosc) / 100 : Number(ilosc);
   const licz = (x) => Math.round((Number(x || 0) * mnoznik) * 10) / 10;
   return {
@@ -2960,7 +2972,7 @@ function sumaWartosci(pozycje){
     const p = poz.produkt ||
               dane.produkty.find(x => x.id === poz.id) ||
               dane.produkty.find(x => x.nazwa === poz.nazwa);
-    const w = wartosciDla(p, poz.ilosc);
+    const w = wartosciDla(p, poz.ilosc, poz.jednostka);
     if (!w){ s.brakuje.push(p ? p.nazwa : (poz.nazwa || '?')); continue; }
     s.kcal += w.kcal; s.bialko += w.bialko; s.tluszcz += w.tluszcz; s.wegle += w.wegle;
   }
@@ -3330,7 +3342,7 @@ function powodBrakuWyceny(x){
   const nieznane = [];
   for (const z of rozpoznajTekst(x.opis)){
     if (!z.produkt) nieznane.push(z.nazwa);
-    else if (!wartosciDla(z.produkt, z.ilosc)) nieznane.push(z.produkt.nazwa + ' (brak kalorii)');
+    else if (!wartosciDla(z.produkt, z.ilosc, z.jednostka)) nieznane.push(z.produkt.nazwa + ' (brak kalorii)');
   }
   if (!nieznane.length) return 'czeka na wycenę kalorii';
   return 'nie rozpoznałem: ' + bezpieczny(nieznane.join(', '));
@@ -3789,7 +3801,7 @@ function wycenPosilek(nazwaPrzepisu, opis, kto){
         const gramy = Number(m[1].replace(',', '.')) * mnoznik * udzial;
 
         const p = dopasujProdukt(s.nazwa);
-        if (!p){ pozycje.push({ nazwa: s.nazwa, ilosc: Math.round(gramy) }); continue; }
+        if (!p){ pozycje.push({ nazwa: s.nazwa, ilosc: Math.round(gramy), jednostka: 'g' }); continue; }
 
         /* Produkt liczony na sztuki ("Jajka - 10 szt.") trzeba przeliczyc
            z gramow na sztuki, inaczej 30 g jajka liczy sie jak 30 jajek
@@ -3802,7 +3814,8 @@ function wycenPosilek(nazwaPrzepisu, opis, kto){
           if (!naSztuke) continue;
           ilosc = Math.round((gramy / naSztuke) * 100) / 100;
         }
-        pozycje.push({ nazwa: p.nazwa, id: p.id, ilosc });
+        pozycje.push({ nazwa: p.nazwa, id: p.id, ilosc,
+                       jednostka: naWage(p) || ilosc === Math.round(gramy) ? 'g' : p.jednostka });
       }
     }
   }
@@ -3810,7 +3823,8 @@ function wycenPosilek(nazwaPrzepisu, opis, kto){
   if (!pozycje.length && opis){
     for (const z of rozpoznajTekst(opis)){
       if (!z.produkt || !z.ilosc) continue;
-      pozycje.push({ nazwa: z.produkt.nazwa, id: z.produkt.id, ilosc: z.ilosc });
+      pozycje.push({ nazwa: z.produkt.nazwa, id: z.produkt.id,
+                     ilosc: z.ilosc, jednostka: z.jednostka });
     }
   }
 
