@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 12;
+const WERSJA_DANYCH = 13;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -1730,6 +1730,10 @@ function dopasujProdukt(nazwa){
 function rozpoznajTekst(tekst){
   const kawalki = bezOgonkow(tekst)
     .replace(/(\d)[.,](\d)/g, '$1\u00b7$2')      // 2,5 kg nie może się rozpaść
+    /* Pisane recznie jednostki klei sie do liczby: "15g ziemniaki".
+       Bez odklejenia "15g" nie jest liczba ani jednostka i wpis
+       dostawal domyslna 1, czyli jeden gram ziemniakow. */
+    .replace(/(\d)\s*(g|ml|kg|l|dag|szt|sztuk\w*|opak\w*|plast\w*|kromk\w*)\b/gi, '$1 $2')
     .split(/[,;]| i | oraz | a | plus /)
     .map(k => k.trim()).filter(Boolean);
 
@@ -3287,7 +3291,7 @@ function rysujPosilki(){
               '</div>' +
               ostrzezenieTluszcz(kto, sw) +
               ((x.zdjecie || x.opis || x.pora) && !sw
-                 ? '<div class="czeka-wycena">czeka na wycenę kalorii</div>' : '') +
+                 ? '<div class="czeka-wycena">' + powodBrakuWyceny(x) + '</div>' : '') +
               (x.zdjecie ? '<div class="posilek-foto" data-foto="' +
                            bezpieczny(x.zdjecie) + '"></div>' : '') +
             '</div>' +
@@ -3300,6 +3304,61 @@ function rysujPosilki(){
   $('#jutro-lista').innerHTML = html;
   rysujPodsumowanieTygodnia();
   pokazMiniatury();
+  docenPosilki();
+}
+
+/* ======================================================================
+   DOLICZENIE WPISOW, KTORE CZEKAJA
+
+   Posilki zapisane zanim wycena ruszyla - a takze te, ktorych opisu nie
+   dalo sie rozczytac, dopoki do spizarni nie trafil brakujacy produkt -
+   licza sie przy najblizszym otwarciu zakladki. Nikt nie musi ich
+   dodawac drugi raz.
+
+   Zdjecia nie ruszamy: bez modelu rozpoznajacego obraz nie ma z czego
+   liczyc, a zmyslona liczba jest gorsza niz pusta.
+   ====================================================================== */
+/* Zamiast suchego "czeka na wycene" - powod. Czesto wystarczy poprawic
+   jedno slowo albo dopisac produkt do spizarni, zeby posilek policzyl
+   sie sam przy nastepnym wejsciu. */
+function powodBrakuWyceny(x){
+  if (!x.opis) return x.zdjecie
+    ? 'samo zdjęcie — napisz krótko, co było na talerzu, a policzę od razu'
+    : 'czeka na wycenę kalorii';
+
+  const nieznane = [];
+  for (const z of rozpoznajTekst(x.opis)){
+    if (!z.produkt) nieznane.push(z.nazwa);
+    else if (!wartosciDla(z.produkt, z.ilosc)) nieznane.push(z.produkt.nazwa + ' (brak kalorii)');
+  }
+  if (!nieznane.length) return 'czeka na wycenę kalorii';
+  return 'nie rozpoznałem: ' + bezpieczny(nieznane.join(', '));
+}
+
+let liczenieWToku = false;
+function docenPosilki(){
+  if (liczenieWToku || !PRZEPISY.length) return;
+  liczenieWToku = true;
+  let zmian = 0;
+
+  for (const x of (dane.naJutro || [])){
+    if (wlasneMakro(x)) continue;
+    if (x.zestaw) continue;                 // zestaw ma wlasne liczby
+    const zrodlo = x.opis || x.nazwa;
+    if (!zrodlo) continue;
+
+    const w = wycenPosilek(
+      (PRZEPISY.find(p => p.nazwa === x.nazwa) ? x.nazwa : null),
+      x.opis || '', x.osoba);
+    if (!w) continue;
+
+    Object.assign(x, w.makro);
+    dopiszDoKolejki('zapisz', 'na_jutro', x);
+    zmian++;
+  }
+
+  liczenieWToku = false;
+  if (zmian){ zapiszCache(); rysujPosilki(); }
 }
 
 /* Caly tydzien w jednej tabelce - zeby bylo widac, czy dzien odstaje. */
