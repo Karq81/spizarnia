@@ -21,7 +21,7 @@ on conflict (klucz) do update set wartosc = excluded.wartosc;
 -- osobno, wiec z zestawu znika - inaczej liczyloby sie dwa razy.
 update public.ustawienia
    set wartosc = replace(wartosc,
-     ',{"nazwa":"Mleko 1,5%","ilosc":0.05}', '')
+     ', {"nazwa": "Mleko 1,5%", "ilosc": 0.05}', '')
  where klucz = 'zestawy';
 
 select klucz, length(wartosc) as znakow,

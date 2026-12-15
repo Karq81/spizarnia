@@ -2807,8 +2807,9 @@ function rysujPosilki(){
           '</div>';
       }).join('') +
       staleDla(kto).map(s2 =>
-        '<div class="posilek stala">' +
-          '<div class="tresc">' +
+        '<div class="poz jutro-poz stala">' +
+          '<span class="ptaszek-stala">☕</span>' +
+          '<div class="opis">' +
             '<div class="nazwa">' + bezpieczny(s2.nazwa) +
               '<span class="zn-codziennie">codziennie</span></div>' +
             '<div class="pod">' + opisWartosci({
