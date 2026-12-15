@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 16;
+const WERSJA_DANYCH = 17;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -3342,7 +3342,7 @@ function powodBrakuWyceny(x){
 
 let liczenieWToku = false;
 function docenPosilki(){
-  if (liczenieWToku || !PRZEPISY.length) return;
+  if (liczenieWToku) return;
   liczenieWToku = true;
   let zmian = 0;
   const doWyceny = [];
@@ -3350,14 +3350,16 @@ function docenPosilki(){
   for (const x of (dane.naJutro || [])){
     if (wlasneMakro(x)) continue;
     if (x.zestaw) continue;                 // zestaw ma wlasne liczby
-    const zrodlo = x.opis || x.nazwa;
-    if (!zrodlo) continue;
 
-    const w = wycenPosilek(
-      (PRZEPISY.find(p => p.nazwa === x.nazwa) ? x.nazwa : null),
-      x.opis || '', x.osoba);
-    if (!w){ if (x.zdjecie || x.opis) doWyceny.push(x); continue; }
+    /* Opis slowami albo zdjecie -> zawsze serwer (Gemini). Lokalne
+       dopasowanie do spizarni gubilo to, czego w niej nie bylo
+       ("buraczki"), i dawalo za niskie liczby bez ostrzezenia. */
+    if (x.opis || x.zdjecie){ doWyceny.push(x); continue; }
 
+    // Samo danie wybrane z przepisow - liczymy u siebie z gramatury.
+    if (!PRZEPISY.find(p => p.nazwa === x.nazwa)) continue;
+    const w = wycenPosilek(x.nazwa, '', x.osoba);
+    if (!w) continue;
     Object.assign(x, w.makro);
     dopiszDoKolejki('zapisz', 'na_jutro', x);
     zmian++;
@@ -3367,27 +3369,20 @@ function docenPosilki(){
   if (zmian){ zapiszCache(); rysujPosilki(); }
   if (doWyceny.length) wycenNaSerwerze(doWyceny);
 }
-
-/* ======================================================================
-   ZDJECIE TALERZA
-
-   Przegladarka nie ma czym patrzec na fotografie, wiec pyta funkcje po
-   stronie serwera. Klucz do modelu siedzi w sekretach projektu - ani
-   telefon, ani ten plik go nie znaja.
-
-   Gdy klucza nie ma albo dzienny limit sie wyczerpal, wpis po prostu
-   dalej czeka i mowi o tym wprost. Zadnych zmyslonych kalorii.
-   ====================================================================== */
-let zdjeciaWToku = new Set();
 async function wycenNaSerwerze(lista){
   if (!db || !polaczony) return;
   for (const x of lista){
     if (zdjeciaWToku.has(x.id)) continue;
     zdjeciaWToku.add(x.id);
     try{
+      // Serwer szuka wpisu w bazie - czekamy, az kolejka go tam wysle.
+      for (let i = 0; i < 20 && kolejka.some(o => o.wiersz && o.wiersz.id === x.id); i++){
+        await new Promise(r => setTimeout(r, 500));
+        wyslijKolejke();
+      }
       const { data, error } = await db.functions.invoke('wycen', { body: { id: x.id } });
       if (error || !data || data.blad){
-        x.bladWyceny = (data && data.blad) || 'nie udało się wycenić zdjęcia';
+        x.bladWyceny = (data && data.blad) || 'nie udało się policzyć — spróbuję przy następnym wejściu';
         rysujPosilki();
         continue;
       }
@@ -3399,6 +3394,8 @@ async function wycenNaSerwerze(lista){
       rysujPosilki();
     }catch(err){
       x.bladWyceny = String(err.message || err);
+    }finally{
+      zdjeciaWToku.delete(x.id);
     }
   }
 }
@@ -3855,7 +3852,8 @@ $('#cz-zapisz').onclick = async () => {
     /* Wartosci ida prosto na wpis, tymi samymi polami, co posilek wpisany
        recznie - dzieki temu licza sie do dnia, do wykresu i do historii
        bez zadnej osobnej sciezki. */
-    if (policzone) Object.assign(w, policzone.makro);
+    const doGemini = !!(w.opis || w.zdjecie);
+    if (policzone && !doGemini) Object.assign(w, policzone.makro);
     dane.naJutro = (dane.naJutro || []).concat([w]);
     dopiszDoKolejki('zapisz', 'na_jutro', w);
     zapiszCache();
@@ -3864,7 +3862,11 @@ $('#cz-zapisz').onclick = async () => {
     /* Gdy nie dalo sie policzyc u siebie, pytamy serwer od razu -
        zeby kalorie pojawily sie przy wpisie, a nie przy nastepnym
        wejsciu w zakladke. */
-    if (!policzone && (opis || sciezka)) wycenNaSerwerze([w]);
+    if (doGemini){
+      // Najpierw wpis musi byc w bazie - dopiero wtedy serwer go znajdzie.
+      await wyslijKolejke();
+      wycenNaSerwerze([w]);
+    }
   }catch(err){
     alert('Nie udało się zapisać: ' + (err.message || err));
   }finally{
