@@ -23,7 +23,7 @@ const NAGLOWKI = {
 const odpowiedz = (d: unknown, kod = 200) =>
   new Response(JSON.stringify(d), { status: kod, headers: NAGLOWKI });
 
-const MODEL = "gemini-2.0-flash";
+const MODEL = "gemini-3.8-flash";
 
 const POLECENIE_ZDJECIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
 
