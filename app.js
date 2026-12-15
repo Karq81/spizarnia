@@ -384,10 +384,14 @@ $$('.pasek button').forEach(b => b.onclick = () => pokaz(b.dataset.widok));
    koncu, bo to nie jedzenie. */
 
 const GRUPY = [
-  { id:'lodowka',    nazwa:'Lodówka',     ikona:'❄️', kategorie:['lodowka','drzwi'] },
-  { id:'zamrazarka', nazwa:'Zamrażarka',  ikona:'🧊', kategorie:['zamrazarka'] },
-  { id:'polki',      nazwa:'Na półkach',  ikona:'🗄️', kategorie:['szafka','spizarnia','warzywa','inne'] },
-  { id:'chemia',     nazwa:'Chemia i dom',ikona:'🧴', kategorie:['chemia'] }
+  { id:'lodowka',    nazwa:'Lodówka',     ikona:'❄️', zawsze:true,
+    kategorie:['lodowka','drzwi'] },
+  { id:'zamrazarka', nazwa:'Zamrażarka',  ikona:'🧊', zawsze:true,
+    kategorie:['zamrazarka'], pusto:'Zamrażarka jeszcze pusta — wpiszcie, co w niej leży.' },
+  { id:'polki',      nazwa:'Na półkach',  ikona:'🗄️', zawsze:true,
+    kategorie:['szafka','spizarnia','warzywa','inne'] },
+  { id:'chemia',     nazwa:'Chemia i dom',ikona:'🧴',
+    kategorie:['chemia'] }
 ];
 
 const grupaDla = (p) => (GRUPY.find(g => g.kategorie.includes(p.kategoria)) || GRUPY[2]).id;
@@ -407,8 +411,9 @@ function rysujMiejsca(){
             '>⏰ Do zjedzenia<span class="ile">' + pilne + '</span></button>';
   for (const g of GRUPY){
     const n = ile(g.id);
-    if (!n) continue;
-    html += '<button data-miejsce="' + g.id + '"' + (miejsce === g.id ? ' class="akt"' : '') +
+    if (!n && !g.zawsze) continue;
+    const klasy = (miejsce === g.id ? 'akt ' : '') + (n ? '' : 'puste');
+    html += '<button data-miejsce="' + g.id + '"' + (klasy.trim() ? ' class="' + klasy.trim() + '"' : '') +
             '>' + g.ikona + ' ' + g.nazwa + '<span class="ile">' + n + '</span></button>';
   }
   cel.innerHTML = html;
@@ -480,7 +485,13 @@ function rysujSpizarnie(){
     odswiezLicznik();
     return;
   }
-  if (!wybrane.length){ cel.innerHTML = '<div class="pusto">Nic takiego tu nie ma.</div>'; return; }
+  if (!wybrane.length){
+    const g = GRUPY.find(x => x.id === miejsce);
+    cel.innerHTML = '<div class="pusto">' +
+      (g ? (g.pusto || 'W tym miejscu jeszcze nic nie ma.') : 'Nic takiego tu nie ma.') + '</div>';
+    odswiezLicznik();
+    return;
+  }
 
   let html = '';
 
@@ -502,7 +513,13 @@ function rysujSpizarnie(){
     for (const g of GRUPY){
       const grupa = wybrane.filter(p => grupaDla(p) === g.id)
                            .sort((a,b) => a.nazwa.localeCompare(b.nazwa,'pl'));
-      if (!grupa.length) continue;
+      if (!grupa.length){
+        if (miejsce === 'wszystko' && !szukane && g.zawsze)
+          html += '<div class="sekcja"><h2>' + g.ikona + ' ' + g.nazwa + '</h2>' +
+                  '<div class="lista"><div class="grupa-pusta">' +
+                  (g.pusto || 'Jeszcze nic tu nie ma.') + '</div></div></div>';
+        continue;
+      }
       const kilkaMiejsc = new Set(grupa.map(p => p.kategoria)).size > 1;
       html += '<div class="sekcja"><h2>' + g.ikona + ' ' + g.nazwa +
               '<span class="licznik-grupy">' + grupa.length + '</span></h2><div class="lista">' +
