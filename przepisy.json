@@ -6,11 +6,26 @@
       "czas": 40,
       "czemu": "Mięso duszone w wodzie zamiast smażenia — bez dodatku tłuszczu.",
       "skladniki": [
-        { "nazwa": "Mięso mielone", "ile": "400 g" },
-        { "nazwa": "Jajka", "ile": "1 szt." },
-        { "nazwa": "Ziemniaki", "ile": "600 g" },
-        { "nazwa": "Koper", "ile": "pęczek" },
-        { "nazwa": "Dymka", "ile": "1 szt." }
+        {
+          "nazwa": "Mięso mielone",
+          "ile": "400 g"
+        },
+        {
+          "nazwa": "Jajka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "600 g"
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        }
       ],
       "kroki": [
         "Mięso wymieszaj z jajkiem i posiekaną dymką, dopraw solą.",
@@ -18,6 +33,9 @@
         "Włóż do garnka, zalej wodą do połowy wysokości, przykryj.",
         "Duś 20 minut na małym ogniu, raz przewróć.",
         "Ziemniaki ugotuj osobno, posyp posiekanym koprem."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -25,17 +43,36 @@
       "czas": 25,
       "czemu": "Klasyka bez tłuszczu. Twarożek zamiast masła.",
       "skladniki": [
-        { "nazwa": "Ziemniaki", "ile": "800 g" },
-        { "nazwa": "Twarożek", "ile": "200 g" },
-        { "nazwa": "Koper", "ile": "pęczek" },
-        { "nazwa": "Rzodkiewki", "ile": "pęczek" },
-        { "nazwa": "Dymka", "ile": "1 szt." }
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "800 g"
+        },
+        {
+          "nazwa": "Twarożek",
+          "ile": "200 g"
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Rzodkiewki",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        }
       ],
       "kroki": [
         "Ziemniaki ugotuj w mundurkach albo obrane — jak wolicie.",
         "Twarożek rozmieszaj z posiekanym koperkiem i dymką.",
         "Rzodkiewki pokrój w plasterki i wmieszaj albo podaj obok.",
         "Dopraw solą, odrobiną pieprzu."
+      ],
+      "pora": [
+        "obiad",
+        "kolacja"
       ]
     },
     {
@@ -43,16 +80,32 @@
       "czas": 15,
       "czemu": "Na suchej patelni albo z kilkoma kroplami oleju.",
       "skladniki": [
-        { "nazwa": "Jajka", "ile": "4 szt." },
-        { "nazwa": "Pak choi", "ile": "2 główki" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Mleko", "ile": "3 łyżki" }
+        {
+          "nazwa": "Jajka",
+          "ile": "4 szt."
+        },
+        {
+          "nazwa": "Pak choi",
+          "ile": "2 główki"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Mleko",
+          "ile": "3 łyżki"
+        }
       ],
       "kroki": [
         "Pak choi pokrój, podduś na patelni z łyżką wody aż zmięknie.",
         "Jajka rozkłóć z mlekiem i szczyptą soli.",
         "Wlej na warzywa, przykryj, smaż na małym ogniu 6–8 minut.",
         "Posyp dymką."
+      ],
+      "pora": [
+        "sniadanie",
+        "kolacja"
       ]
     },
     {
@@ -60,17 +113,35 @@
       "czas": 50,
       "czemu": "Piekarnik zamiast patelni — bez smażenia.",
       "skladniki": [
-        { "nazwa": "Bakłażan", "ile": "1 duży" },
-        { "nazwa": "Mięso mielone", "ile": "300 g" },
-        { "nazwa": "Papryka czerwona", "ile": "1 szt." },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Ser w plastrach", "ile": "2 plastry" }
+        {
+          "nazwa": "Bakłażan",
+          "ile": "1 duży"
+        },
+        {
+          "nazwa": "Mięso mielone",
+          "ile": "300 g"
+        },
+        {
+          "nazwa": "Papryka czerwona",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Ser w plastrach",
+          "ile": "2 plastry"
+        }
       ],
       "kroki": [
         "Bakłażan pokrój wzdłuż na plastry, posól, odstaw na 15 minut, osusz.",
         "Mięso wymieszaj z posiekaną papryką i dymką.",
         "Ułóż w naczyniu warstwami: bakłażan, mięso, bakłażan.",
         "Piecz 35 minut w 190°C, na ostatnie 5 minut połóż ser."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -78,16 +149,31 @@
       "czas": 35,
       "czemu": "Zupa na wodzie, bez zasmażki i bez śmietany.",
       "skladniki": [
-        { "nazwa": "Ziemniaki", "ile": "500 g" },
-        { "nazwa": "Seler naciowy", "ile": "3 łodygi" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Koper", "ile": "kilka gałązek" }
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "500 g"
+        },
+        {
+          "nazwa": "Seler naciowy",
+          "ile": "3 łodygi"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "kilka gałązek"
+        }
       ],
       "kroki": [
         "Ziemniaki i seler pokrój w kostkę, zalej wodą, gotuj 20 minut.",
         "Dopraw solą, pieprzem, odrobiną majeranku.",
         "Część zblenduj, jeśli lubicie gęstszą.",
         "Posyp koperkiem i dymką."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -95,17 +181,35 @@
       "czas": 10,
       "czemu": "Tuńczyk z wody, bez majonezu — jogurt zamiast niego.",
       "skladniki": [
-        { "nazwa": "Tuńczyk w puszce", "ile": "1 puszka" },
-        { "nazwa": "Rzodkiewki", "ile": "pęczek" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Skyr", "ile": "3 łyżki" },
-        { "nazwa": "Cytryna", "ile": "pół" }
+        {
+          "nazwa": "Tuńczyk w puszce",
+          "ile": "1 puszka"
+        },
+        {
+          "nazwa": "Rzodkiewki",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "3 łyżki"
+        },
+        {
+          "nazwa": "Cytryna",
+          "ile": "pół"
+        }
       ],
       "kroki": [
         "Tuńczyka odsącz dokładnie.",
         "Rzodkiewki i dymkę pokrój drobno.",
         "Wymieszaj ze skyrem i sokiem z cytryny.",
         "Dopraw solą i pieprzem, odstaw na 10 minut."
+      ],
+      "pora": [
+        "kolacja"
       ]
     },
     {
@@ -113,16 +217,32 @@
       "czas": 25,
       "czemu": "Najprostszy obiad, kiedy nie ma czasu.",
       "skladniki": [
-        { "nazwa": "Jajka", "ile": "4 szt." },
-        { "nazwa": "Ziemniaki", "ile": "600 g" },
-        { "nazwa": "Koper", "ile": "pęczek" },
-        { "nazwa": "Skyr", "ile": "3 łyżki" }
+        {
+          "nazwa": "Jajka",
+          "ile": "4 szt."
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "600 g"
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "3 łyżki"
+        }
       ],
       "kroki": [
         "Jajka gotuj 9 minut, ostudź w zimnej wodzie.",
         "Ziemniaki ugotuj.",
         "Skyr wymieszaj z koperkiem i solą — to sos.",
         "Jajka przekrój, polej sosem."
+      ],
+      "pora": [
+        "obiad",
+        "kolacja"
       ]
     },
     {
@@ -130,16 +250,31 @@
       "czas": 20,
       "czemu": "Duszenie na wodzie, czosnek tylko dla smaku.",
       "skladniki": [
-        { "nazwa": "Pak choi", "ile": "3 główki" },
-        { "nazwa": "Czosnek", "ile": "1 ząbek" },
-        { "nazwa": "Ziemniaki", "ile": "500 g" },
-        { "nazwa": "Sos sojowy", "ile": "łyżka" }
+        {
+          "nazwa": "Pak choi",
+          "ile": "3 główki"
+        },
+        {
+          "nazwa": "Czosnek",
+          "ile": "1 ząbek"
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "500 g"
+        },
+        {
+          "nazwa": "Sos sojowy",
+          "ile": "łyżka"
+        }
       ],
       "kroki": [
         "Pak choi przekrój wzdłuż, opłucz.",
         "Na patelnię wlej pół szklanki wody, wrzuć rozgnieciony czosnek.",
         "Włóż pak choi, przykryj, duś 8 minut.",
         "Skrop sosem sojowym. Podaj z ziemniakami."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -147,16 +282,31 @@
       "czas": 45,
       "czemu": "Pieczone na blasze, nie smażone — bez tłuszczu z patelni.",
       "skladniki": [
-        { "nazwa": "Mięso mielone", "ile": "500 g" },
-        { "nazwa": "Jajka", "ile": "1 szt." },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Ziemniaki", "ile": "600 g" }
+        {
+          "nazwa": "Mięso mielone",
+          "ile": "500 g"
+        },
+        {
+          "nazwa": "Jajka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "600 g"
+        }
       ],
       "kroki": [
         "Mięso wymieszaj z jajkiem, posiekaną dymką i solą.",
         "Uformuj płaskie kotlety, ułóż na papierze do pieczenia.",
         "Piecz 25 minut w 200°C, w połowie przewróć.",
         "Podaj z ziemniakami."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -164,16 +314,31 @@
       "czas": 55,
       "czemu": "W piekarniku, bez obsmażania.",
       "skladniki": [
-        { "nazwa": "Papryka czerwona", "ile": "2 szt." },
-        { "nazwa": "Mięso mielone", "ile": "300 g" },
-        { "nazwa": "Jajka", "ile": "1 szt." },
-        { "nazwa": "Dymka", "ile": "1 szt." }
+        {
+          "nazwa": "Papryka czerwona",
+          "ile": "2 szt."
+        },
+        {
+          "nazwa": "Mięso mielone",
+          "ile": "300 g"
+        },
+        {
+          "nazwa": "Jajka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        }
       ],
       "kroki": [
         "Paprykom odetnij czubki, wydrąż gniazda nasienne.",
         "Mięso wymieszaj z jajkiem i dymką, dopraw.",
         "Napełnij papryki, ustaw w naczyniu, wlej na dno pół szklanki wody.",
         "Piecz pod przykryciem 40 minut w 190°C."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -181,16 +346,31 @@
       "czas": 30,
       "czemu": "Zamiast śmietany — jogurt albo skyr, już po zdjęciu z ognia.",
       "skladniki": [
-        { "nazwa": "Koper", "ile": "2 pęczki" },
-        { "nazwa": "Ziemniaki", "ile": "500 g" },
-        { "nazwa": "Skyr", "ile": "4 łyżki" },
-        { "nazwa": "Dymka", "ile": "1 szt." }
+        {
+          "nazwa": "Koper",
+          "ile": "2 pęczki"
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "500 g"
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "4 łyżki"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        }
       ],
       "kroki": [
         "Ziemniaki w kostce gotuj 20 minut z dymką.",
         "Dopraw solą i pieprzem.",
         "Zdejmij z ognia, poczekaj minutę.",
         "Wmieszaj skyr i cały posiekany koperek — nie gotuj już dalej."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -198,17 +378,36 @@
       "czas": 30,
       "czemu": "Ryba zapiekana, bez tłuszczu. Łosoś wędzony tylko na wierzch.",
       "skladniki": [
-        { "nazwa": "Łosoś wędzony", "ile": "150 g" },
-        { "nazwa": "Ziemniaki", "ile": "600 g" },
-        { "nazwa": "Koper", "ile": "pęczek" },
-        { "nazwa": "Cytryna", "ile": "pół" },
-        { "nazwa": "Skyr", "ile": "3 łyżki" }
+        {
+          "nazwa": "Łosoś wędzony",
+          "ile": "150 g"
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "600 g"
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Cytryna",
+          "ile": "pół"
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "3 łyżki"
+        }
       ],
       "kroki": [
         "Ziemniaki ugotuj.",
         "Skyr wymieszaj z koperkiem i sokiem z cytryny.",
         "Na talerz: ziemniaki, sos, na wierzch płaty łososia.",
         "Łososia nie podgrzewaj — jest wędzony."
+      ],
+      "pora": [
+        "obiad",
+        "kolacja"
       ]
     },
     {
@@ -216,16 +415,31 @@
       "czas": 12,
       "czemu": "Lekka kolacja albo drugie śniadanie.",
       "skladniki": [
-        { "nazwa": "Płatki owsiane", "ile": "60 g" },
-        { "nazwa": "Mleko", "ile": "300 ml" },
-        { "nazwa": "Jabłka", "ile": "1 szt." },
-        { "nazwa": "Banany", "ile": "pół" }
+        {
+          "nazwa": "Płatki owsiane",
+          "ile": "60 g"
+        },
+        {
+          "nazwa": "Mleko",
+          "ile": "300 ml"
+        },
+        {
+          "nazwa": "Jabłka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Banany",
+          "ile": "pół"
+        }
       ],
       "kroki": [
         "Płatki zalej mlekiem, gotuj 5 minut, mieszając.",
         "Jabłko zetrzyj na tarce albo pokrój drobno.",
         "Wmieszaj do gorącej owsianki — zmięknie samo.",
         "Na wierzch banan w plasterkach."
+      ],
+      "pora": [
+        "sniadanie"
       ]
     },
     {
@@ -233,14 +447,23 @@
       "czas": 35,
       "czemu": "Deser bez tłuszczu i bez cukru.",
       "skladniki": [
-        { "nazwa": "Jabłka", "ile": "4 szt." },
-        { "nazwa": "Płatki owsiane", "ile": "4 łyżki" }
+        {
+          "nazwa": "Jabłka",
+          "ile": "4 szt."
+        },
+        {
+          "nazwa": "Płatki owsiane",
+          "ile": "4 łyżki"
+        }
       ],
       "kroki": [
         "Jabłkom wydrąż gniazda, nie przekrawaj na pół.",
         "W środek wsyp po łyżce płatków i szczyptę cynamonu.",
         "Wstaw do naczynia, na dno wlej pół szklanki wody.",
         "Piecz 30 minut w 180°C."
+      ],
+      "pora": [
+        "deser"
       ]
     },
     {
@@ -248,17 +471,35 @@
       "czas": 30,
       "czemu": "Bez majonezu — jogurt albo skyr.",
       "skladniki": [
-        { "nazwa": "Ziemniaki", "ile": "700 g" },
-        { "nazwa": "Skyr", "ile": "150 g" },
-        { "nazwa": "Rzodkiewki", "ile": "pęczek" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Koper", "ile": "pęczek" }
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "700 g"
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "150 g"
+        },
+        {
+          "nazwa": "Rzodkiewki",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        }
       ],
       "kroki": [
         "Ziemniaki ugotuj, ostudź, pokrój w kostkę.",
         "Rzodkiewki w plasterki, dymkę i koper posiekaj.",
         "Wszystko wymieszaj ze skyrem.",
         "Dopraw solą, odstaw na pół godziny do lodówki."
+      ],
+      "pora": [
+        "kolacja"
       ]
     },
     {
@@ -266,17 +507,35 @@
       "czas": 40,
       "czemu": "Na wodzie, bez zasmażki.",
       "skladniki": [
-        { "nazwa": "Seler naciowy", "ile": "4 łodygi" },
-        { "nazwa": "Papryka czerwona", "ile": "1 szt." },
-        { "nazwa": "Ziemniaki", "ile": "400 g" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Koper", "ile": "kilka gałązek" }
+        {
+          "nazwa": "Seler naciowy",
+          "ile": "4 łodygi"
+        },
+        {
+          "nazwa": "Papryka czerwona",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "400 g"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "kilka gałązek"
+        }
       ],
       "kroki": [
         "Wszystkie warzywa pokrój w kostkę.",
         "Zalej wodą, gotuj 25 minut.",
         "Dopraw solą, pieprzem, szczyptą majeranku.",
         "Posyp koperkiem przed podaniem."
+      ],
+      "pora": [
+        "obiad"
       ]
     },
     {
@@ -284,15 +543,31 @@
       "czas": 8,
       "czemu": "Lekka kolacja w kilka minut.",
       "skladniki": [
-        { "nazwa": "Twarożek", "ile": "200 g" },
-        { "nazwa": "Rzodkiewki", "ile": "pęczek" },
-        { "nazwa": "Dymka", "ile": "1 szt." },
-        { "nazwa": "Koper", "ile": "kilka gałązek" }
+        {
+          "nazwa": "Twarożek",
+          "ile": "200 g"
+        },
+        {
+          "nazwa": "Rzodkiewki",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "kilka gałązek"
+        }
       ],
       "kroki": [
         "Rzodkiewki pokrój w plasterki, dymkę i koper posiekaj.",
         "Wmieszaj do twarożku.",
         "Dopraw solą i odrobiną pieprzu."
+      ],
+      "pora": [
+        "kolacja",
+        "sniadanie"
       ]
     },
     {
@@ -300,17 +575,127 @@
       "czas": 50,
       "czemu": "Mało sera, dużo ziemniaków — zapiekane, nie smażone.",
       "skladniki": [
-        { "nazwa": "Ziemniaki", "ile": "800 g" },
-        { "nazwa": "Mleko", "ile": "200 ml" },
-        { "nazwa": "Ser w plastrach", "ile": "3 plastry" },
-        { "nazwa": "Koper", "ile": "pęczek" },
-        { "nazwa": "Czosnek", "ile": "1 ząbek" }
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "800 g"
+        },
+        {
+          "nazwa": "Mleko",
+          "ile": "200 ml"
+        },
+        {
+          "nazwa": "Ser w plastrach",
+          "ile": "3 plastry"
+        },
+        {
+          "nazwa": "Koper",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Czosnek",
+          "ile": "1 ząbek"
+        }
       ],
       "kroki": [
         "Ziemniaki pokrój w cienkie plastry, ułóż w naczyniu.",
         "Mleko zagotuj z rozgniecionym czosnkiem, zalej ziemniaki.",
         "Piecz 35 minut pod przykryciem w 190°C.",
         "Zdejmij przykrycie, połóż ser, dopiecz 8 minut. Posyp koperkiem."
+      ],
+      "pora": [
+        "obiad"
+      ]
+    },
+    {
+      "nazwa": "Ryż na mleku z jabłkiem",
+      "czas": 10,
+      "pora": [
+        "sniadanie"
+      ],
+      "czemu": "Lekkie i ciepłe, bez tłuszczu.",
+      "skladniki": [
+        {
+          "nazwa": "Ryż na mleku",
+          "ile": "1 opak."
+        },
+        {
+          "nazwa": "Jabłka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Płatki owsiane",
+          "ile": "łyżka"
+        }
+      ],
+      "kroki": [
+        "Ryż na mleku podgrzej albo zjedz zimny — jak wolicie.",
+        "Jabłko zetrzyj na tarce.",
+        "Wymieszaj, posyp płatkami i szczyptą cynamonu."
+      ]
+    },
+    {
+      "nazwa": "Kanapki z twarożkiem i rzodkiewką",
+      "czas": 8,
+      "pora": [
+        "kolacja",
+        "sniadanie"
+      ],
+      "czemu": "Bez masła — twarożek wystarczy za smarowidło.",
+      "skladniki": [
+        {
+          "nazwa": "Twarożek",
+          "ile": "150 g"
+        },
+        {
+          "nazwa": "Rzodkiewki",
+          "ile": "pęczek"
+        },
+        {
+          "nazwa": "Dymka",
+          "ile": "1 szt."
+        },
+        {
+          "nazwa": "Pieczywo",
+          "ile": "4 kromki"
+        }
+      ],
+      "kroki": [
+        "Twarożek rozmieszaj z posiekaną dymką i solą.",
+        "Posmaruj pieczywo — bez masła pod spodem.",
+        "Na wierzch plasterki rzodkiewki."
+      ]
+    },
+    {
+      "nazwa": "Zupa krem z pieczonej papryki",
+      "czas": 45,
+      "pora": [
+        "obiad",
+        "kolacja"
+      ],
+      "czemu": "Papryka pieczona, nie smażona. Bez śmietany.",
+      "skladniki": [
+        {
+          "nazwa": "Papryka czerwona",
+          "ile": "3 szt."
+        },
+        {
+          "nazwa": "Ziemniaki",
+          "ile": "300 g"
+        },
+        {
+          "nazwa": "Czosnek",
+          "ile": "1 ząbek"
+        },
+        {
+          "nazwa": "Skyr",
+          "ile": "3 łyżki"
+        }
+      ],
+      "kroki": [
+        "Papryki piecz w całości 25 minut w 200°C, aż skórka zbrązowieje.",
+        "Ostudź, zdejmij skórkę, wyjmij gniazda.",
+        "Ziemniaki ugotuj w niewielkiej ilości wody, dodaj papryki i czosnek.",
+        "Zblenduj. Skyr wmieszaj dopiero na talerzu."
       ]
     }
   ]

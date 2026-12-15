@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 3;
+const WERSJA_DANYCH = 4;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -153,7 +153,20 @@ function ladnaIlosc(n){
   return Number.isInteger(l) ? String(l) : String(l).replace('.', ',');
 }
 function konczySie(p){
+  if (p.nie_kupuj === true) return false;          // zdjete z listy recznie
   return p.chce_kupic === true || Number(p.ilosc) <= Number(p.minimum || 0);
+}
+
+/* Zdjecie z listy ma dzialac "na teraz", nie na zawsze. Kiedy produkt
+   wroci do domu i stan podskoczy ponad prog, znak gasnie sam - inaczej
+   rzecz zniknelaby z listy na dobre i nikt by o tym nie pamietal. */
+function odswiezZdjeteZListy(){
+  for (const p of dane.produkty){
+    if (p.nie_kupuj && !p.chce_kupic && Number(p.ilosc) > Number(p.minimum || 0)){
+      p.nie_kupuj = false;
+      dopiszDoKolejki('zapisz', 'produkty', p);
+    }
+  }
 }
 
 /* ---------------- pamięć telefonu (kopia na czas bez zasięgu) ---------------- */
@@ -743,6 +756,7 @@ function doKupienia(){
 }
 
 function rysujZakupy(){
+  odswiezZdjeteZListy();
   const braki = doKupienia();
   const cel = $('#zakupy-lista');
 
@@ -762,12 +776,13 @@ function rysujZakupy(){
       const uwaga = p.dieta === 'unikac'    ? '<span class="zn unikac">UNIKAĆ</span>'
                   : p.dieta === 'ostroznie' ? '<span class="zn ostroznie">OSTROŻNIE</span>' : '';
       html +=
-        '<div class="zak' + (p.kupione ? ' kupione' : '') + '" data-ptak="' + p.id + '">' +
-          '<div class="ptak">✓</div>' +
-          '<div class="tytul">' + bezpieczny(p.nazwa) + ' ' + uwaga +
+        '<div class="zak' + (p.kupione ? ' kupione' : '') + '">' +
+          '<div class="ptak" data-ptak="' + p.id + '">✓</div>' +
+          '<div class="tytul" data-ptak="' + p.id + '">' + bezpieczny(p.nazwa) + ' ' + uwaga +
             '<div style="font-size:13px;color:var(--szary);font-weight:400">' +
               KATEGORIE[p.kategoria] + ' · zostało ' + ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka) +
             '</div></div>' +
+          '<button class="zdejmij" data-zdejmij="' + p.id + '" aria-label="zdejmij z listy">✕</button>' +
         '</div>';
     }
     html += '</div></div>';
@@ -777,8 +792,10 @@ function rysujZakupy(){
     html += '<div class="sekcja"><h2>Dopisane ręcznie</h2><div class="lista">';
     for (const d of dane.dopiski){
       html +=
-        '<div class="zak' + (d.kupione ? ' kupione' : '') + '" data-dopisek="' + d.id + '">' +
-          '<div class="ptak">✓</div><div class="tytul">' + bezpieczny(d.nazwa) + '</div>' +
+        '<div class="zak' + (d.kupione ? ' kupione' : '') + '">' +
+          '<div class="ptak" data-dopisek="' + d.id + '">✓</div>' +
+          '<div class="tytul" data-dopisek="' + d.id + '">' + bezpieczny(d.nazwa) + '</div>' +
+          '<button class="zdejmij" data-usun-dopisek="' + d.id + '" aria-label="usuń z listy">✕</button>' +
         '</div>';
     }
     html += '</div></div>';
@@ -789,6 +806,32 @@ function rysujZakupy(){
 }
 
 $('#zakupy-lista').onclick = (e) => {
+  const zd = e.target.closest('[data-zdejmij]');
+  const ud = e.target.closest('[data-usun-dopisek]');
+
+  /* Krzyzyk przy produkcie NIE kasuje produktu ze spizarni - zdejmuje
+     go tylko z listy zakupow. Kasowanie rzeczy, ktora lezy w lodowce,
+     bo nie chce sie jej kupic, byloby czyms zupelnie innym. */
+  if (zd){
+    const p = dane.produkty.find(x => x.id === zd.dataset.zdejmij);
+    if (!p) return;
+    p.chce_kupic = false;
+    p.nie_kupuj  = true;
+    p.kupione    = false;
+    rysujZakupy(); rysujSpizarnie();
+    dopiszDoKolejki('zapisz', 'produkty', p);
+    return;
+  }
+
+  if (ud){
+    const d = dane.dopiski.find(x => x.id === ud.dataset.usunDopisek);
+    if (!d) return;
+    dane.dopiski = dane.dopiski.filter(x => x.id !== d.id);
+    rysujZakupy();
+    dopiszDoKolejki('skasuj', 'dopiski', d);
+    return;
+  }
+
   const a = e.target.closest('[data-ptak]');
   const b = e.target.closest('[data-dopisek]');
   if (a){
@@ -817,6 +860,29 @@ function dopisz(){
 }
 $('#btn-dopisz').onclick = dopisz;
 $('#dopisek').onkeydown = (e) => { if (e.key === 'Enter') dopisz(); };
+
+$('#btn-wyczysc-liste').onclick = () => {
+  const braki = doKupienia();
+  const ile = braki.length + dane.dopiski.length;
+  if (!ile) return alert('Lista i tak jest pusta.');
+
+  if (!confirm('Zdjąć z listy wszystko (' + ile + ')?\n\n' +
+               'Produkty ZOSTAJĄ w spiżarni — znikają tylko z listy zakupów.\n' +
+               'Wrócą tu same, gdy je dokupicie i znowu zaczną się kończyć.'))
+    return;
+
+  for (const p of braki){
+    p.chce_kupic = false;
+    p.nie_kupuj  = true;
+    p.kupione    = false;
+    dopiszDoKolejki('zapisz', 'produkty', p);
+  }
+  for (const d of [...dane.dopiski]) dopiszDoKolejki('skasuj', 'dopiski', d);
+  dane.dopiski = [];
+
+  zapiszCache();
+  rysujZakupy(); rysujSpizarnie();
+};
 
 $('#btn-kupione').onclick = () => {
   const kupioneProdukty = dane.produkty.filter(p => p.kupione);
@@ -2670,7 +2736,15 @@ document.addEventListener('visibilitychange', () => {
    ====================================================================== */
 
 let PRZEPISY = [];
-let filtrPrzepisow = 'wszystkie';
+const PORY = [
+  { id:'wszystko',  nazwa:'Wszystko',  ikona:'' },
+  { id:'sniadanie', nazwa:'Śniadanie', ikona:'🌅' },
+  { id:'obiad',     nazwa:'Obiad',     ikona:'🍲' },
+  { id:'kolacja',   nazwa:'Kolacja',   ikona:'🌙' },
+  { id:'deser',     nazwa:'Deser',     ikona:'🍎' }
+];
+let poraAkt = 'wszystko';
+let tylkoWykonalne = false;
 let otwartyPrzepis = null;
 
 async function wczytajPrzepisy(){
@@ -2695,31 +2769,50 @@ function ocenPrzepis(pr){
 }
 
 function rysujPrzepisy(){
-  const lista = PRZEPISY
+  const wPorze = (pr) => poraAkt === 'wszystko' || (pr.pora || []).includes(poraAkt);
+
+  const lista = PRZEPISY.filter(wPorze)
     .map(pr => ({ pr, brak: ocenPrzepis(pr) }))
     .sort((a,b) => a.brak.length - b.brak.length || a.pr.czas - b.pr.czas);
 
   const gotowe = lista.filter(x => !x.brak.length).length;
-  const widoczne = filtrPrzepisow === 'gotowe' ? lista.filter(x => !x.brak.length) : lista;
+  const widoczne = tylkoWykonalne ? lista.filter(x => !x.brak.length) : lista;
+
+  $('#przepisy-pory').innerHTML = PORY.map(p => {
+    const ile = p.id === 'wszystko'
+      ? PRZEPISY.length
+      : PRZEPISY.filter(x => (x.pora || []).includes(p.id)).length;
+    return '<button data-pora="' + p.id + '"' + (p.id === poraAkt ? ' class="akt"' : '') + '>' +
+      (p.ikona ? p.ikona + ' ' : '') + p.nazwa + '<span>' + ile + '</span></button>';
+  }).join('');
 
   $('#przepisy-filtry').innerHTML =
-    '<button data-filtr="wszystkie"' + (filtrPrzepisow === 'wszystkie' ? ' class="akt"' : '') +
-      '>Wszystkie <span>' + lista.length + '</span></button>' +
-    '<button data-filtr="gotowe"' + (filtrPrzepisow === 'gotowe' ? ' class="akt"' : '') +
+    '<button data-wykonalne="0"' + (!tylkoWykonalne ? ' class="akt"' : '') +
+      '>Pokaż wszystkie <span>' + lista.length + '</span></button>' +
+    '<button data-wykonalne="1"' + (tylkoWykonalne ? ' class="akt"' : '') +
       '>Mam wszystko <span>' + gotowe + '</span></button>';
 
   if (!widoczne.length){
     $('#przepisy-lista').innerHTML =
-      '<div class="pusto">Nic tu nie pasuje. Przełącz na „Wszystkie”.</div>';
+      '<div class="pusto">Nic tu nie pasuje. Przełącz na „Pokaż wszystkie”.</div>';
     return;
   }
 
-  $('#przepisy-lista').innerHTML = widoczne.map(({pr, brak}, i) => {
+  $('#przepisy-lista').innerHTML = widoczne.map(({pr, brak}) => {
     const otwarty = otwartyPrzepis === pr.nazwa;
+    const inne = (pr.pora || []).filter(x => x !== poraAkt);
+    const znaczki = poraAkt === 'wszystko'
+      ? (pr.pora || []).map(x => '<span class="pora-zn">' +
+          (PORY.find(p => p.id === x) || {nazwa:x}).nazwa + '</span>').join('')
+      : (inne.length ? '<span class="pora-zn">też na: ' +
+          inne.map(x => (PORY.find(p => p.id === x) || {nazwa:x}).nazwa.toLowerCase()).join(', ') +
+          '</span>' : '');
+
     return '<div class="przepis' + (otwarty ? ' otwarty' : '') + '">' +
       '<button class="przepis-glowa" data-przepis="' + bezpieczny(pr.nazwa) + '">' +
         '<div class="przepis-nazwa">' + bezpieczny(pr.nazwa) + '</div>' +
         '<div class="przepis-pod">' + pr.czas + ' min · ' + bezpieczny(pr.czemu) + '</div>' +
+        (znaczki ? '<div class="pory-wiersz">' + znaczki + '</div>' : '') +
         (brak.length
           ? '<div class="przepis-brak">Nie wpisane w spiżarni: ' + bezpieczny(brak.join(', ')) + '</div>'
           : '<div class="przepis-ok">✓ Macie wszystko</div>') +
@@ -2755,10 +2848,18 @@ function rozwinPrzepis(pr, brak){
     '</div>';
 }
 
-$('#przepisy-filtry').onclick = (e) => {
-  const b = e.target.closest('[data-filtr]');
+$('#przepisy-pory').onclick = (e) => {
+  const b = e.target.closest('[data-pora]');
   if (!b) return;
-  filtrPrzepisow = b.dataset.filtr;
+  poraAkt = b.dataset.pora;
+  otwartyPrzepis = null;
+  rysujPrzepisy();
+};
+
+$('#przepisy-filtry').onclick = (e) => {
+  const b = e.target.closest('[data-wykonalne]');
+  if (!b) return;
+  tylkoWykonalne = b.dataset.wykonalne === '1';
   rysujPrzepisy();
 };
 

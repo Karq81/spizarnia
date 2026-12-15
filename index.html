@@ -65,6 +65,22 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .sekcja.pilna .lista{box-shadow:none}
 .sekcja.skonczone .lista{opacity:.62}
 .sekcja.skonczone .poz{background:transparent}
+.zak{position:relative}
+.zdejmij{width:40px;height:40px;flex:none;border:none;background:none;color:var(--szary);
+  font-size:17px;cursor:pointer;opacity:.6;align-self:center}
+.zdejmij:active{opacity:1}
+
+.przepisy-pory{display:flex;gap:6px;overflow-x:auto;margin:0 0 9px;padding-bottom:3px;
+  -webkit-overflow-scrolling:touch}
+.przepisy-pory button{flex:none;min-height:42px;padding:0 13px;border:1.5px solid var(--linia);
+  background:var(--karta);color:var(--atrament);border-radius:12px;font:inherit;font-size:14px;
+  font-weight:700;cursor:pointer;white-space:nowrap}
+.przepisy-pory button.akt{background:var(--zielen);color:#f7f3ea;border-color:var(--zielen)}
+.przepisy-pory span{margin-left:6px;opacity:.65;font-weight:600;font-size:13px}
+.pory-wiersz{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.pora-zn{font-size:11.5px;font-weight:700;background:var(--zielen-jasna);color:var(--zielen);
+  border-radius:7px;padding:2px 7px}
+
 .przepisy-filtry{display:flex;gap:8px;margin:0 0 14px}
 .przepisy-filtry button{flex:1;min-height:44px;border:1.5px solid var(--linia);background:var(--karta);
   color:var(--szary);border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -478,6 +494,8 @@ ol.kroki li{margin-bottom:7px}
       <button class="btn glowny" id="btn-dopisz">Dodaj</button>
     </div>
     <div style="height:12px"></div>
+    <button class="btn pelny" id="btn-wyczysc-liste">Wyczyść całą listę</button>
+    <div style="height:8px"></div>
     <button class="btn pelny" id="btn-kupione">Odhaczone kupione — schowaj i uzupełnij stan</button>
     <div style="height:8px"></div>
     <button class="btn pelny" id="btn-wyslij">Wyślij listę (SMS, WhatsApp…)</button>
@@ -538,6 +556,7 @@ ol.kroki li{margin-bottom:7px}
       Lekkostrawne obiady bez smażenia. Pokazuję wszystkie — spiżarnia dopiero się zapełnia,
       więc „nie wpisane” nie znaczy, że tego nie macie w domu.
     </div>
+    <div class="przepisy-pory" id="przepisy-pory"></div>
     <div class="przepisy-filtry" id="przepisy-filtry"></div>
     <div id="przepisy-lista"></div>
     <div class="notka drobne">
@@ -835,6 +854,6 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
