@@ -157,7 +157,6 @@ Deno.serve(async (req) => {
 
   if (!dane) return odpowiedz({ blad: "Gemini nie odpowiedział — " + ostatniBlad }, 502);
 
-  const dane = await odp.json();
   const tekst = dane?.candidates?.[0]?.content?.parts?.[0]?.text || "";
   let wynik: any = null;
   try { wynik = JSON.parse(tekst); }
