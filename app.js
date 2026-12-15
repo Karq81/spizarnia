@@ -24,6 +24,27 @@ const KATEGORIE = {
   inne:       'Inne'
 };
 const KOLEJNOSC = ['lodowka','drzwi','warzywa','zamrazarka','szafka','chemia','inne'];
+/* Kolejnosc alejek - tak zwykle idzie sie przez sklep: od warzyw przy
+   wejsciu, wzdluz chlodni, przez srodkowe regaly, do chemii przed kasa.
+   To tylko punkt wyjscia: kazdy sklep jest inny, wiec da sie to przestawic
+   w trybie Sklep, a ustawienie jest wspolne dla obu telefonow. */
+let SCIEZKA = ['warzywa','pieczywo','nabial','mieso','ryby','mrozonki',
+               'sypkie','konserwy','slodycze','napoje','chemia','inne'];
+
+const NAZWY_ALEJEK = {
+  warzywa:'Warzywa i owoce', pieczywo:'Pieczywo', nabial:'Nabiał',
+  mieso:'Mięso i wędliny', ryby:'Ryby', mrozonki:'Mrożonki',
+  sypkie:'Sypkie i makarony', konserwy:'Konserwy i sosy',
+  slodycze:'Słodycze i przekąski', napoje:'Napoje', chemia:'Chemia i dom',
+  inne:'Reszta'
+};
+
+/* Gdy produktu nie ma w katalogu, bierzemy to, gdzie lezy w domu. */
+const DOM_NA_ALEJKE = {
+  lodowka:'nabial', drzwi:'konserwy', zamrazarka:'mrozonki',
+  warzywa:'warzywa', szafka:'sypkie', chemia:'chemia', inne:'inne'
+};
+
 const ETYKIETY  = { ok:'OK', ostroznie:'OSTROŻNIE', unikac:'UNIKAĆ' };
 const SKROTY    = { lodowka:'Lodówka', drzwi:'Drzwi', warzywa:'Warzywa',
                     zamrazarka:'Zamrażarka', szafka:'Szafka', chemia:'Chemia', inne:'Inne' };
@@ -237,14 +258,22 @@ async function pobierzWszystko(){
     const [p, d, u] = await Promise.all([
       db.from('produkty').select('*'),
       db.from('dopiski').select('*'),
-      db.from('ustawienia').select('*').eq('klucz', 'zasady').maybeSingle()
+      db.from('ustawienia').select('*')
     ]);
     if (p.error) throw p.error;
     if (d.error) throw d.error;
 
     dane.produkty = p.data || [];
     dane.dopiski  = d.data || [];
-    dane.zasady   = (u && u.data && u.data.wartosc) || dane.zasady || '';
+    const ust = {};
+    for (const w of (u && u.data) || []) ust[w.klucz] = w.wartosc;
+    dane.zasady = ust.zasady || dane.zasady || '';
+    if (ust.sciezka){
+      try {
+        const s = JSON.parse(ust.sciezka);
+        if (Array.isArray(s) && s.length) SCIEZKA = s;
+      } catch(e){ /* zepsuty zapis - zostaje domyslna kolejnosc */ }
+    }
     polaczony = true;
     zapiszCache();
     $('#zasady').value = dane.zasady;
@@ -1436,8 +1465,10 @@ async function otworzSkaner(){
 
   $('#skaner').classList.add('akt');
   skanPauza = false; ostatniKod = ''; czekajacyKod = null;
+  wzieteTeraz = new Map();
   $('#skaner-panel').style.display = 'none';
-  mowSkanerem('Przyłóż kod kreskowy do ramki…');
+  rysujListeSklepowa();
+  mowSkanerem('Przyłóż kod kreskowy…');
 
   if ('BarcodeDetector' in window){
     let det;
@@ -1462,7 +1493,7 @@ async function otworzSkaner(){
       czytnikZX.decodeFromStream(strumien, v, (wynik) => {
         if (wynik && !skanPauza) obsluzKod(String(wynik.getText() || '').trim());
       });
-      mowSkanerem('Przyłóż kod kreskowy do ramki…');
+      mowSkanerem('Przyłóż kod kreskowy…');
     } catch(e){
       mowSkanerem('Nie udało się uruchomić czytnika kodów.');
     }
@@ -1523,6 +1554,8 @@ function przyjmijSztuke(p){
   zadrgaj(70);
   mowSkanerem('✓ <b>' + bezpieczny(p.nazwa) + '</b> — macie teraz ' +
               ladnaIlosc(p.ilosc) + ' ' + bezpieczny(p.jednostka), true);
+  wzieteTeraz.set(p.id, { typ:'produkt', id:p.id, nazwa:p.nazwa });
+  rysujListeSklepowa();
   odswiezLicznik();
 }
 
@@ -1596,6 +1629,8 @@ $('#panel-zapisz').onclick = () => {
     if (d){ dane.dopiski = dane.dopiski.filter(x => x !== d); dopiszDoKolejki('skasuj', 'dopiski', d); }
     zadrgaj(70);
     mowSkanerem('✓ <b>' + bezpieczny(nazwa) + '</b> — zapamiętane i w spiżarni', true);
+    wzieteTeraz.set(w.id, { typ:'produkt', id:w.id, nazwa:w.nazwa });
+    rysujListeSklepowa();
     odswiezLicznik();
   }
 
@@ -1616,3 +1651,177 @@ function zamknijPanelKodu(){
 
 $('#btn-skanuj').onclick    = otworzSkaner;
 $('#skaner-zamknij').onclick = zamknijSkaner;
+
+/* ======================================================================
+   LISTA W SKLEPIE
+
+   Jeden ekran: aparat na gorze, lista pod spodem, ulozona w kolejnosci
+   alejek - zeby isc przez sklep raz, bez wracania po zapomniane rzeczy.
+
+   Dotkniecie pozycji znaczy to samo co zeskanowanie: wlozone do wozka.
+   Rzecz zostaje widoczna, przekreslona - dotkniecie cofa.
+   ====================================================================== */
+
+let wzieteTeraz = new Map();
+
+/* Gdzie tego szukac w sklepie. */
+function zgadnijAlejke(nazwa){
+  const n = bezOgonkow(nazwa);
+  for (const d of SKLEP){
+    for (const prod of d.produkty){
+      const pn = bezOgonkow(prod.n);
+      if (n === pn || n.includes(pn) || pn.includes(n)) return d.id;
+    }
+  }
+  for (const d of SKLEP){
+    for (const prod of d.produkty){
+      for (const a of naSlowa(prod.n)){
+        for (const b of naSlowa(nazwa)){
+          if (a.length < 4 || b.length < 4) continue;
+          const w = wspolnyPoczatek(a, b);
+          if (w >= 4 && w / Math.max(a.length, b.length) >= 0.7) return d.id;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function alejkaDla(p){
+  if (p.alejka) return p.alejka;
+  return zgadnijAlejke(p.nazwa) || DOM_NA_ALEJKE[p.kategoria] || 'inne';
+}
+
+const nazwaAlejki = (id) => {
+  const d = SKLEP.find(x => x.id === id);
+  return (d ? d.nazwa : NAZWY_ALEJEK[id]) || 'Reszta';
+};
+
+function rysujListeSklepowa(){
+  const cel = $('#sk-lista');
+  if (!cel) return;
+
+  const pozycje = [
+    ...doKupienia().map(p => ({ typ:'produkt', id:p.id, nazwa:p.nazwa, produkt:p,
+                                alejka: alejkaDla(p),
+                                opis: 'zostało ' + ladnaIlosc(p.ilosc) + ' ' + p.jednostka })),
+    ...dane.dopiski.filter(d => !d.kupione).map(d => ({ typ:'dopisek', id:d.id, nazwa:d.nazwa,
+                                dopisek:d, alejka: zgadnijAlejke(d.nazwa) || 'inne', opis:'' }))
+  ];
+
+  for (const [id, w] of wzieteTeraz)
+    if (!pozycje.some(p => p.id === id))
+      pozycje.push({ typ:w.typ, id, nazwa:w.nazwa, alejka: w.alejka || 'inne', opis:'', wziete:true });
+
+  const zostalo = pozycje.filter(p => !wzieteTeraz.has(p.id)).length;
+  $('#sk-licznik').textContent = pozycje.length
+    ? (zostalo ? 'zostało ' + zostalo + ' z ' + pozycje.length : 'wszystko w wózku 🎉')
+    : '';
+
+  if (!pozycje.length){
+    cel.innerHTML = '<div class="sk-pusto">Lista zakupów jest pusta.<br>' +
+      'Skanuj, co bierzecie — i tak trafi do spiżarni.</div>';
+    return;
+  }
+
+  const kolejnosc = [...SCIEZKA, 'inne'];
+  let html = '';
+  for (const al of kolejnosc.filter((v,i,t) => t.indexOf(v) === i)){
+    const grupa = pozycje.filter(p => p.alejka === al);
+    if (!grupa.length) continue;
+    grupa.sort((a,b) => (wzieteTeraz.has(a.id) ? 1 : 0) - (wzieteTeraz.has(b.id) ? 1 : 0)
+                     || a.nazwa.localeCompare(b.nazwa,'pl'));
+
+    html += '<div class="sk-alejka">' + bezpieczny(nazwaAlejki(al)) + '</div>';
+    for (const p of grupa){
+      const wz = wzieteTeraz.has(p.id);
+      html +=
+        '<button class="sk-poz' + (wz ? ' wziete' : '') + '" data-sk="' + p.id + '">' +
+          '<span class="kwadrat">' + (wz ? '✓' : '') + '</span>' +
+          '<span class="co">' + bezpieczny(p.nazwa) +
+            (p.opis && !wz ? ' <span class="ile">· ' + bezpieczny(p.opis) + '</span>' : '') +
+          '</span>' +
+        '</button>';
+    }
+  }
+  cel.innerHTML = html;
+}
+
+/* Dotkniecie pozycji = wlozone do wozka (albo cofniecie). */
+function dotknijPozycjeSklepowa(id){
+  if (wzieteTeraz.has(id)) return cofnijWziecie(id);
+
+  const p = dane.produkty.find(x => x.id === id);
+  if (p){
+    wzieteTeraz.set(id, { typ:'produkt', id, nazwa:p.nazwa, alejka: alejkaDla(p) });
+    przyjmijSztuke(p);
+    return;
+  }
+  const d = dane.dopiski.find(x => x.id === id);
+  if (d){
+    wzieteTeraz.set(id, { typ:'dopisek', id, nazwa:d.nazwa, dopisek:d, alejka: zgadnijAlejke(d.nazwa) || 'inne' });
+    dane.dopiski = dane.dopiski.filter(x => x !== d);
+    dopiszDoKolejki('skasuj', 'dopiski', d);
+    zadrgaj(60);
+    mowSkanerem('✓ <b>' + bezpieczny(d.nazwa) + '</b> — w wózku', true);
+    rysujListeSklepowa(); rysujZakupy();
+  }
+}
+
+function cofnijWziecie(id){
+  const w = wzieteTeraz.get(id);
+  if (!w) return;
+  wzieteTeraz.delete(id);
+
+  if (w.typ === 'produkt'){
+    const p = dane.produkty.find(x => x.id === id);
+    if (p){
+      p.ilosc = Math.max(0, Math.round((Number(p.ilosc) - 1) * 100) / 100);
+      p.chce_kupic = true;
+      dopiszDoKolejki('zapisz', 'produkty', p);
+    }
+  } else if (w.dopisek){
+    dane.dopiski.push(w.dopisek);
+    dopiszDoKolejki('zapisz', 'dopiski', w.dopisek);
+  }
+  mowSkanerem('Cofnięte: ' + bezpieczny(w.nazwa));
+  rysujListeSklepowa(); rysujZakupy(); rysujSpizarnie();
+}
+
+$('#sk-lista').onclick = (e) => {
+  const b = e.target.closest('[data-sk]');
+  if (b) dotknijPozycjeSklepowa(b.dataset.sk);
+};
+
+/* ---------------- kolejnosc alejek ---------------- */
+
+function rysujSciezke(){
+  $('#sciezka-lista').innerHTML = SCIEZKA.map((al, i) =>
+    '<div class="sciezka-poz">' +
+      '<span class="nm">' + (i + 1) + '. ' + bezpieczny(nazwaAlejki(al)) + '</span>' +
+      '<button data-gora="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="wyżej">▲</button>' +
+      '<button data-dol="'  + i + '"' + (i === SCIEZKA.length - 1 ? ' disabled' : '') + ' aria-label="niżej">▼</button>' +
+    '</div>').join('');
+}
+
+function przestawAlejke(i, o){
+  const j = i + o;
+  if (j < 0 || j >= SCIEZKA.length) return;
+  [SCIEZKA[i], SCIEZKA[j]] = [SCIEZKA[j], SCIEZKA[i]];
+  rysujSciezke();
+  dopiszDoKolejki('zapisz', 'ustawienia', { klucz: 'sciezka', wartosc: JSON.stringify(SCIEZKA) });
+}
+
+$('#sciezka-lista').onclick = (e) => {
+  const g = e.target.closest('[data-gora]');
+  const d = e.target.closest('[data-dol]');
+  if (g) przestawAlejke(Number(g.dataset.gora), -1);
+  if (d) przestawAlejke(Number(d.dataset.dol),  +1);
+};
+
+$('#btn-sciezka').onclick = () => {
+  const b = $('#sciezka-edytor');
+  const widac = b.style.display !== 'none';
+  b.style.display = widac ? 'none' : 'block';
+  if (!widac) rysujSciezke();
+};
