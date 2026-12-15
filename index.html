@@ -70,6 +70,11 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
   font-size:17px;cursor:pointer;opacity:.6;align-self:center}
 .zdejmij:active{opacity:1}
 
+.meal-prep{display:block;background:var(--miedz);color:#fff;border-radius:12px;
+  padding:11px 13px;margin-top:11px;line-height:1.45}
+.meal-prep b{display:block;font-size:15px}
+.meal-prep span{display:block;font-size:13px;opacity:.92;margin-top:2px}
+
 .cele{margin-top:11px;padding-top:10px;border-top:1px solid var(--zielen)}
 .cel-wiersz{margin-bottom:7px}
 .cel-opis{display:flex;justify-content:space-between;font-size:12.5px;color:var(--szary);
@@ -77,6 +82,8 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .cel-opis b{color:var(--atrament)}
 .cel-tor{height:7px;background:var(--linia);border-radius:5px;overflow:hidden}
 .cel-tor i{display:block;height:100%;background:var(--zielen);border-radius:5px}
+.cel-wiersz.ponad .cel-tor i{background:var(--czerwien)}
+.cel-wiersz.ponad .cel-opis b{color:var(--czerwien)}
 .nad-limit{font-size:12.5px;font-weight:700;color:#fff;background:var(--czerwien);
   border-radius:8px;padding:4px 9px;margin-top:6px;display:inline-block}
 
@@ -892,6 +899,6 @@ ol.kroki li{margin-bottom:7px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

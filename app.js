@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 6;
+const WERSJA_DANYCH = 7;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -2464,18 +2464,22 @@ const celDla = (kto) => (dane.profile || {})[kto] || null;
 function paskiCelu(kto, s){
   const c = celDla(kto);
   if (!c) return '';
-  const pasek = (etykieta, masz, cel, jedn) => {
+  /* Przekroczony tluszcz musi byc WIDAC. Pelny zielony pasek przy
+     40 g na limicie 38 g wygladalby jak "wszystko gra". */
+  const pasek = (etykieta, masz, cel, jedn, zleGdyPonad) => {
     if (!cel) return '';
+    const ponad = zleGdyPonad && masz > cel;
     const proc = Math.min(100, Math.round(masz / cel * 100));
-    return '<div class="cel-wiersz">' +
+    return '<div class="cel-wiersz' + (ponad ? ' ponad' : '') + '">' +
       '<div class="cel-opis"><span>' + etykieta + '</span>' +
-        '<b>' + masz + ' / ' + cel + ' ' + jedn + '</b></div>' +
+        '<b>' + masz + ' / ' + cel + ' ' + jedn +
+        (ponad ? ' · ponad o ' + Math.round((masz - cel) * 10) / 10 : '') + '</b></div>' +
       '<div class="cel-tor"><i style="width:' + proc + '%"></i></div></div>';
   };
   return '<div class="cele">' +
     pasek('Kalorie', s.kcal, c.kcal, 'kcal') +
     pasek('Białko',  s.bialko, c.bialko, 'g') +
-    pasek('Tłuszcz', s.tluszcz, c.tluszcz, 'g') +
+    pasek('Tłuszcz', s.tluszcz, c.tluszcz, 'g', true) +
   '</div>';
 }
 
@@ -2592,6 +2596,20 @@ function rysujPasekDni(){
   }).join('');
 }
 
+/* Meal prep: pudelka robia sie w niedziele (6 szt. na pn-sr) i w srode
+   (4 szt. na czw-pt), a owsianka w sloikach i kanapki - co wieczor.
+   To ich wlasny rytm, wiec przypominamy w te dni, a nie codziennie. */
+function przypomnienieMealPrep(){
+  const d = zData(wybranyDzien).getDay();          // 0 = niedziela
+  if (d === 0)
+    return '<div class="meal-prep"><b>🍱 Dziś wieczorem: 6 pudełek</b>' +
+           '<span>obiady do pracy na poniedziałek, wtorek i środę</span></div>';
+  if (d === 3)
+    return '<div class="meal-prep"><b>🍱 Dziś wieczorem: 4 pudełka</b>' +
+           '<span>obiady do pracy na czwartek i piątek</span></div>';
+  return '';
+}
+
 function rysujPosilki(){
   rysujPasekDni();
 
@@ -2603,7 +2621,8 @@ function rysujPosilki(){
     : d.toLocaleDateString('pl-PL', { weekday:'long' });
 
   $('#dzien-opis').innerHTML = '<b>' + bezpieczny(etykieta.charAt(0).toUpperCase() + etykieta.slice(1)) +
-    '</b> · ' + d.toLocaleDateString('pl-PL', { weekday:'long', day:'numeric', month:'long' });
+    '</b> · ' + d.toLocaleDateString('pl-PL', { weekday:'long', day:'numeric', month:'long' }) +
+    przypomnienieMealPrep();
 
   $('#jutro-osoby').innerHTML = osoby().map(o =>
     '<button data-osoba="' + bezpieczny(o) + '"' +
