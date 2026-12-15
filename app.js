@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 4;
+const WERSJA_DANYCH = 5;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -2490,18 +2490,47 @@ function posilkiDnia(data){
 
 /* Suma dla jednej osoby w danym dniu. Zwraca tez, czego nie dalo sie
    policzyc - zeby suma nigdy nie udawala pelnej. */
+/* Posilek moze niesc WLASNE makro - wtedy wygrywa ono, a nie moje
+   przeliczenie z tabel. Kto policzyl swoj posilek z opakowan, ma
+   dokladniejsze liczby niz jakiekolwiek ogolne wartosci. */
+const wlasneMakro = (x) =>
+  (x.kcal !== null && x.kcal !== undefined && x.kcal !== '')
+    ? { kcal: Number(x.kcal), bialko: Number(x.bialko || 0),
+        tluszcz: Number(x.tluszcz || 0), wegle: Number(x.wegle || 0) }
+    : null;
+
+function makroPosilku(x){
+  const w = wlasneMakro(x);
+  if (w) return w;
+  const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+  if (!z) return null;
+  const s = sumaWartosci(z.pozycje || []);
+  return s.brakuje.length && !s.kcal ? null : s;
+}
+
 function sumaOsoby(data, kto){
   const grupa = posilkiDnia(data).filter(x => (x.osoba || null) === kto);
-  const pozycje = [], bezSkladnikow = [];
+  const s = { kcal:0, bialko:0, tluszcz:0, wegle:0 };
+  const nieznane = [];
+  let maCo = false;
+
   for (const x of grupa){
-    const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
-    if (z) pozycje.push(...(z.pozycje || []));
-    else bezSkladnikow.push(x.nazwa);
+    const m = makroPosilku(x);
+    if (!m){ nieznane.push(x.nazwa); continue; }
+    maCo = true;
+    s.kcal += m.kcal; s.bialko += m.bialko; s.tluszcz += m.tluszcz; s.wegle += m.wegle;
+    if (!wlasneMakro(x)){
+      const z = (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
+      if (z) nieznane.push(...sumaWartosci(z.pozycje || []).brakuje);
+    }
   }
-  const s = sumaWartosci(pozycje);
-  s.nieznane = [...new Set([...s.brakuje, ...bezSkladnikow])];
+
+  const r = (v) => Math.round(v * 10) / 10;
+  s.kcal = Math.round(s.kcal); s.bialko = r(s.bialko);
+  s.tluszcz = r(s.tluszcz); s.wegle = r(s.wegle);
+  s.nieznane = [...new Set(nieznane)];
   s.grupa = grupa;
-  s.maCo = pozycje.length > 0;
+  s.maCo = maCo;
   return s;
 }
 
@@ -2582,15 +2611,16 @@ function rysujPosilki(){
     html += '<div class="lista">' + s.grupa
       .sort((a,b) => Number(a.zrobione) - Number(b.zrobione))
       .map(x => {
-        const z = x.zestaw && (dane.zestawy || []).find(y => y.nazwa === x.zestaw);
-        const sw = z ? sumaWartosci(z.pozycje || []) : null;
+        const sw = makroPosilku(x);
+        const wlasne = !!wlasneMakro(x);
         return '<div class="poz jutro-poz' + (x.zrobione ? ' zrobione' : '') + '">' +
             '<button class="ptaszek" data-jutro-ptaszek="' + x.id + '" aria-label="zjedzone">' +
               (x.zrobione ? '✓' : '') + '</button>' +
             '<div class="opis">' +
               '<div class="nazwa">' + bezpieczny(x.nazwa) + '</div>' +
               '<div class="pod">' +
-                (sw ? opisWartosci(sw) + (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
+                (sw ? opisWartosci(sw) + (wlasne ? ' · wasze liczby' : '') +
+                      (x.zrobione ? '' : ' · po odhaczeniu zejdzie ze spiżarni')
                     : 'nie mam rozpisanych składników — nie doliczę') +
               '</div>' +
             '</div>' +
