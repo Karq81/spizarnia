@@ -12,7 +12,7 @@
 /* Numer wersji plikow z danymi. Bez niego telefon trzyma w pamieci
    stary katalog i stare przepisy, nawet po aktualizacji aplikacji.
    Podnies go po kazdej zmianie sklep.json / przepisy.json / trwalosc.json. */
-const WERSJA_DANYCH = 26;
+const WERSJA_DANYCH = 27;
 
 const KLUCZ_CACHE   = 'spizarnia.cache';
 const KLUCZ_KOLEJKA = 'spizarnia.kolejka';
@@ -369,6 +369,10 @@ async function pobierzWszystko(){
     if (ust.wagi){
       try { const w = JSON.parse(ust.wagi); if (Array.isArray(w)) dane.wagi = w; }
       catch(e){ /* zepsuty zapis - bez historii wagi */ }
+    }
+    if (ust.ile_stalych){
+      try { const o = JSON.parse(ust.ile_stalych); if (o && typeof o === 'object') dane.ileStalych = o; }
+      catch(e){ /* zepsuty zapis - wszedzie po jednej */ }
     }
     if (ust.stale){
       try { const s = JSON.parse(ust.stale); if (Array.isArray(s)) dane.stale = s; }
@@ -3104,6 +3108,29 @@ function ostrzezenieTluszcz(kto, m){
    miejscu poprawia cala historie, a baza nie puchnie od powtorek. */
 const staleDla = (kto) => (dane.stale || []).filter(s => !s.osoba || s.osoba === kto);
 
+/* Ile razy danego dnia - domyslnie raz (codzienna kawa), ale mozna
+   dodac druga albo zejsc do zera, gdy kawy nie bylo. */
+const kluczStalej = (data, kto, s2) => data + '|' + (kto || '') + '|' + s2.nazwa;
+function ileStalej(data, kto, s2){
+  const v = (dane.ileStalych || {})[kluczStalej(data, kto, s2)];
+  return v == null ? 1 : Number(v) || 0;
+}
+function zmienIleStalej(data, kto, nazwa, o){
+  const s2 = staleDla(kto).find(s => s.nazwa === nazwa);
+  if (!s2) return;
+  const n = Math.max(0, Math.min(9, ileStalej(data, kto, s2) + o));
+  dane.ileStalych = Object.assign({}, dane.ileStalych, { [kluczStalej(data, kto, s2)]: n });
+  zapiszCache();
+  rysujPosilki();
+  dopiszDoKolejki('zapisz', 'ustawienia',
+                  { klucz: 'ile_stalych', wartosc: JSON.stringify(dane.ileStalych) });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-stala]');
+  if (!b) return;
+  zmienIleStalej(wybranyDzien, b.dataset.kto || null, b.dataset.stala, Number(b.dataset.o));
+});
+
 function sumaOsoby(data, kto){
   const grupa = posilkiDnia(data).filter(x => (x.osoba || null) === kto);
   const s = { kcal:0, bialko:0, tluszcz:0, wegle:0 };
@@ -3114,8 +3141,9 @@ function sumaOsoby(data, kto){
      "wypelnionym" - inaczej pusty dzien pokazywalby 25 kcal zamiast
      kreski i wygladalby, jakby ktos cos zjadl. */
   for (const s2 of staleDla(kto)){
-    s.kcal += Number(s2.kcal || 0);     s.bialko  += Number(s2.bialko  || 0);
-    s.tluszcz += Number(s2.tluszcz || 0); s.wegle += Number(s2.wegle || 0);
+    const n = ileStalej(data, kto, s2);
+    s.kcal += n * Number(s2.kcal || 0);     s.bialko  += n * Number(s2.bialko  || 0);
+    s.tluszcz += n * Number(s2.tluszcz || 0); s.wegle += n * Number(s2.wegle || 0);
   }
 
   for (const x of grupa){
@@ -3273,17 +3301,26 @@ function rysujPosilki(){
 
     /* Kawa idzie na gore: pija ja z rana, przed wszystkim innym. */
     html += '<div class="lista">' +
-      staleDla(kto).map(s2 =>
-        '<div class="poz jutro-poz stala">' +
+      staleDla(kto).map(s2 => {
+        const n = ileStalej(wybranyDzien, kto, s2);
+        const atr = ' data-stala="' + bezpieczny(s2.nazwa) + '" data-kto="' + bezpieczny(kto || '') + '"';
+        return '<div class="poz jutro-poz stala' + (n ? '' : ' zero') + '">' +
           '<span class="ptaszek-stala">☕</span>' +
           '<div class="opis">' +
-            '<div class="nazwa">' + bezpieczny(s2.nazwa) +
+            '<div class="nazwa">' + bezpieczny(s2.nazwa) + (n > 1 ? ' ×' + n : '') +
               '<span class="zn-codziennie">codziennie</span></div>' +
-            '<div class="pod">' + opisWartosci({
-               kcal: s2.kcal || 0, bialko: s2.bialko || 0,
-               tluszcz: s2.tluszcz || 0, wegle: s2.wegle || 0 }) + '</div>' +
+            '<div class="pod">' + (n ? opisWartosci({
+               kcal: Math.round(n * (s2.kcal || 0)), bialko: n * (s2.bialko || 0),
+               tluszcz: n * (s2.tluszcz || 0), wegle: n * (s2.wegle || 0) })
+               : 'dziś bez') + '</div>' +
           '</div>' +
-        '</div>').join('') +
+          '<div class="ile-stalej">' +
+            '<button' + atr + ' data-o="-1" aria-label="o jedną mniej">−</button>' +
+            '<span>' + n + '</span>' +
+            '<button' + atr + ' data-o="1" aria-label="o jedną więcej">+</button>' +
+          '</div>' +
+        '</div>';
+            }).join('') +
       s.grupa
       .slice()
       .sort((a,b) => poraPosilku(a) - poraPosilku(b))
