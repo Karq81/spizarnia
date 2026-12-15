@@ -26,8 +26,31 @@ const odpowiedz = (d: unknown, kod = 200) =>
 /* Kilka nazw, bo Google wylacza starsze modele bez uprzedzenia. Bierzemy
    pierwszy, ktory odpowie. "Myslenie" wylaczamy - przy liczeniu kalorii
    nic nie wnosi, a potrafi ciagnac odpowiedz ponad minute. */
-const MODELE = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"];
-const CZAS_NA_ODPOWIEDZ = 35000;
+const MODELE_ZAPASOWE = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+
+/* Google wylacza stare nazwy modeli bez uprzedzenia, wiec nie zgadujemy:
+   pytamy o liste dostepnych i bierzemy szybkie "flash" (najpierw "lite").
+   Lista jest pamietana, dopoki funkcja zyje. */
+let modeleZListy: string[] | null = null;
+async function dostepneModele(klucz: string): Promise<string[]> {
+  if (modeleZListy) return modeleZListy;
+  try {
+    const odp = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+      { headers: { "x-goog-api-key": klucz }, signal: AbortSignal.timeout(8000) });
+    if (odp.ok) {
+      const j = await odp.json();
+      const flash = (j.models || [])
+        .filter((m: any) => (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map((m: any) => String(m.name || "").replace(/^models\//, ""))
+        .filter((n: string) => /flash/.test(n) && !/(image|tts|audio|live|thinking|exp|preview)/.test(n));
+      const ocena = (n: string) => (/lite/.test(n) ? 0 : 1) + (/latest/.test(n) ? 0 : 0.5);
+      flash.sort((a: string, b: string) => ocena(a) - ocena(b));
+      if (flash.length) { modeleZListy = flash.slice(0, 4); return modeleZListy; }
+    }
+  } catch { /* lista to wygoda - zostaja zapasowe nazwy */ }
+  return MODELE_ZAPASOWE;
+}
+const CZAS_NA_ODPOWIEDZ = 30000;
 
 const POLECENIE_ZDJECIE = `Jesteś dietetykiem. Na zdjęciu jest talerz z jedzeniem.
 
@@ -131,17 +154,24 @@ Deno.serve(async (req) => {
   };
 
   let dane: any = null, ostatniBlad = "";
-  for (const model of MODELE){
-    const stoper = AbortSignal.timeout(CZAS_NA_ODPOWIEDZ);
+  const bledy: string[] = [];
+  for (const model of await dostepneModele(klucz)){
+    const zapytaj = (tresc: any) => fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      { method: "POST", signal: AbortSignal.timeout(CZAS_NA_ODPOWIEDZ),
+        headers: { "Content-Type": "application/json", "x-goog-api-key": klucz },
+        body: JSON.stringify(tresc) });
     let odp: Response;
     try {
-      odp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { method: "POST", signal: stoper,
-          headers: { "Content-Type": "application/json", "x-goog-api-key": klucz },
-          body: JSON.stringify(cialo) });
+      odp = await zapytaj(cialo);
+      // Czesc modeli nie przyjmuje ustawienia "bez myslenia" - wtedy bez niego.
+      if (odp.status === 400) {
+        const { thinkingConfig: _pominiete, ...reszta } = cialo.generationConfig as any;
+        odp = await zapytaj({ ...cialo, generationConfig: reszta });
+      }
     } catch (e) {
       ostatniBlad = `model ${model} nie odpowiedział w ${CZAS_NA_ODPOWIEDZ / 1000} s`;
+      bledy.push(ostatniBlad);
       continue;
     }
 
@@ -153,9 +183,14 @@ Deno.serve(async (req) => {
     // 404 to wylaczony model - probujemy nastepnego. Inne bledy tez,
     // bo nie ma po co przerywac, skoro zostaly jeszcze nazwy.
     ostatniBlad = `${model}: ${tresc.slice(0, 200)}`;
+    bledy.push(`${model}: HTTP ${odp.status}`);
+    if (odp.status === 404) modeleZListy = null;   // lista sie zestarzala
   }
 
-  if (!dane) return odpowiedz({ blad: "Gemini nie odpowiedział — " + ostatniBlad }, 502);
+  if (!dane) {
+    console.log("wycen: zaden model nie odpowiedzial", JSON.stringify(bledy), ostatniBlad);
+    return odpowiedz({ blad: "Gemini chwilowo nie odpowiada — spróbuję jeszcze raz", szczegoly: bledy }, 502);
+  }
 
   const tekst = dane?.candidates?.[0]?.content?.parts?.[0]?.text || "";
   let wynik: any = null;
