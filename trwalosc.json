@@ -100,7 +100,12 @@
     "sok": 5,
     "woda": 365,
     "salatka": 2,
-    "napoj": 7
+    "napoj": 7,
+    "twarozek": 7,
+    "rzodkiewka": 7,
+    "rzodkiewki": 7,
+    "kabanosy": 21,
+    "banan": 5
   },
   "opis_mrozone": "Ile mniej wiecej wytrzymuje to samo W ZAMRAZARCE, liczac od dnia zamrozenia. Tez srednie, nie daty przydatnosci.",
   "mrozone_domyslnie": 180,
