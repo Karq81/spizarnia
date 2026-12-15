@@ -211,6 +211,23 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 .przyklad code{background:var(--zielen-jasna);color:var(--zielen);padding:2px 7px;border-radius:7px;font-size:13px}
 
 /* --- zakładki miejsc (Wszystko / Lodówka / …) --- */
+.przel{display:flex;background:var(--karta);border:1px solid var(--linia);
+  border-radius:13px;padding:3px;margin-bottom:12px}
+.przel button{flex:1;border:0;background:transparent;color:var(--szary);font:inherit;
+  font-weight:600;font-size:15px;padding:10px 8px;border-radius:10px;cursor:pointer}
+.przel button.akt{background:var(--zielen);color:#f7f3ea}
+
+.kafelki{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.kaf{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;
+  border:1px solid var(--linia);background:var(--karta);border-radius:14px;
+  padding:12px 6px 10px;font:inherit;cursor:pointer;text-align:center}
+.kaf .emo{font-size:27px;line-height:1}
+.kaf .nz{font-size:12px;line-height:1.25;color:var(--tekst)}
+.kaf.akt{border-color:var(--zielen);background:var(--zielen-jasna)}
+.kaf.akt .ptak{position:absolute;top:5px;right:7px;font-size:13px;color:var(--zielen);font-weight:700}
+.kaf:active{transform:scale(.96)}
+.kaf .w-domu{font-size:11px;color:var(--szary)}
+
 .miejsca{
   display:flex;gap:7px;overflow-x:auto;padding:0 0 11px;
   scrollbar-width:none;-webkit-overflow-scrolling:touch;
@@ -251,6 +268,24 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
   <!-- ========== ZAKUPY ========== -->
   <section class="widok" id="w-zakupy">
+    <div class="przel" id="przel-zakupy">
+      <button class="akt" data-tryb="lista">Lista</button>
+      <button data-tryb="sklep">Sklep</button>
+    </div>
+
+    <div id="tryb-sklep" style="display:none">
+      <input class="szukaj" id="szukaj-sklep" placeholder="Szukaj w sklepie…" autocomplete="off">
+      <div style="height:10px"></div>
+      <div class="miejsca" id="dzialy"></div>
+      <div id="kafelki"></div>
+      <div style="height:14px"></div>
+      <div class="notka">
+        Dotknij, żeby dorzucić do listy. Dotknij jeszcze raz, żeby zdjąć.<br>
+        Czego tu nie ma, dopiszesz ręcznie w zakładce <b>Lista</b>.
+      </div>
+    </div>
+
+    <div id="tryb-lista">
     <div id="zakupy-lista"></div>
     <div style="height:12px"></div>
     <div class="rzad">
@@ -262,6 +297,7 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
     <button class="btn pelny" id="btn-kupione">Odhaczone kupione — schowaj i uzupełnij stan</button>
     <div style="height:8px"></div>
     <button class="btn pelny" id="btn-wyslij">Wyślij listę (SMS, WhatsApp…)</button>
+    </div>
   </section>
 
   <!-- ========== KUCHNIA ========== -->
@@ -479,6 +515,6 @@ main{padding:14px 12px 20px;max-width:720px;margin:0 auto}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

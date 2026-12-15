@@ -1,0 +1,79 @@
+{
+  "opis": "Podreczny katalog zakupowy ulozony jak alejki w sklepie. Nazwy ogolne, bez marek. Dotykasz kafelka - rzecz ladunie na liscie zakupow.",
+  "dzialy": [
+    { "id": "warzywa", "nazwa": "Warzywa i owoce", "ikona": "🥕", "produkty": [
+      {"n":"Ziemniaki","e":"🥔"},{"n":"Cebula","e":"🧅"},{"n":"Czosnek","e":"🧄"},
+      {"n":"Marchew","e":"🥕"},{"n":"Pietruszka","e":"🌿"},{"n":"Seler","e":"🥬"},
+      {"n":"Por","e":"🥬"},{"n":"Pomidory","e":"🍅"},{"n":"Ogórki","e":"🥒"},
+      {"n":"Papryka","e":"🫑"},{"n":"Cukinia","e":"🥒"},{"n":"Bakłażan","e":"🍆"},
+      {"n":"Brokuł","e":"🥦"},{"n":"Kalafior","e":"🥦"},{"n":"Kapusta","e":"🥬"},
+      {"n":"Sałata","e":"🥬"},{"n":"Szpinak","e":"🥬"},{"n":"Dynia","e":"🎃"},
+      {"n":"Pieczarki","e":"🍄"},{"n":"Jabłka","e":"🍎"},{"n":"Banany","e":"🍌"},
+      {"n":"Gruszki","e":"🍐"},{"n":"Cytryny","e":"🍋"},{"n":"Pomarańcze","e":"🍊"},
+      {"n":"Winogrona","e":"🍇"},{"n":"Truskawki","e":"🍓"},{"n":"Borówki","e":"🫐"},
+      {"n":"Awokado","e":"🥑"},{"n":"Koper","e":"🌿"},{"n":"Szczypiorek","e":"🌿"}
+    ]},
+    { "id": "pieczywo", "nazwa": "Pieczywo", "ikona": "🍞", "produkty": [
+      {"n":"Chleb","e":"🍞"},{"n":"Chleb razowy","e":"🍞"},{"n":"Bułki","e":"🥐"},
+      {"n":"Bagietka","e":"🥖"},{"n":"Chleb tostowy","e":"🍞"},{"n":"Rogaliki","e":"🥐"},
+      {"n":"Bułka tarta","e":"🥣"},{"n":"Tortille","e":"🫓"}
+    ]},
+    { "id": "nabial", "nazwa": "Nabiał", "ikona": "🥛", "produkty": [
+      {"n":"Mleko","e":"🥛"},{"n":"Masło","e":"🧈"},{"n":"Margaryna","e":"🧈"},
+      {"n":"Jajka","e":"🥚"},{"n":"Śmietana","e":"🥛"},{"n":"Jogurt naturalny","e":"🥣"},
+      {"n":"Jogurt owocowy","e":"🥣"},{"n":"Skyr","e":"🥣"},{"n":"Kefir","e":"🥛"},
+      {"n":"Maślanka","e":"🥛"},{"n":"Twaróg","e":"🧀"},{"n":"Serek śmietankowy","e":"🧀"},
+      {"n":"Ser żółty","e":"🧀"},{"n":"Ser w plastrach","e":"🧀"},{"n":"Mozzarella","e":"🧀"},
+      {"n":"Feta","e":"🧀"},{"n":"Budyń","e":"🍮"}
+    ]},
+    { "id": "mieso", "nazwa": "Mięso i wędliny", "ikona": "🥩", "produkty": [
+      {"n":"Pierś z kurczaka","e":"🍗"},{"n":"Udka z kurczaka","e":"🍗"},
+      {"n":"Mięso mielone","e":"🥩"},{"n":"Schab","e":"🥩"},{"n":"Karkówka","e":"🥩"},
+      {"n":"Wołowina","e":"🥩"},{"n":"Indyk","e":"🦃"},{"n":"Boczek","e":"🥓"},
+      {"n":"Szynka","e":"🥓"},{"n":"Kiełbasa","e":"🌭"},{"n":"Parówki","e":"🌭"},
+      {"n":"Salami","e":"🥓"},{"n":"Kabanosy","e":"🌭"}
+    ]},
+    { "id": "ryby", "nazwa": "Ryby", "ikona": "🐟", "produkty": [
+      {"n":"Łosoś","e":"🐟"},{"n":"Dorsz","e":"🐟"},{"n":"Mintaj","e":"🐟"},
+      {"n":"Łosoś wędzony","e":"🐟"},{"n":"Tuńczyk w puszce","e":"🥫"},
+      {"n":"Makrela","e":"🐟"},{"n":"Śledzie","e":"🐟"},{"n":"Krewetki","e":"🦐"}
+    ]},
+    { "id": "mrozonki", "nazwa": "Mrożonki", "ikona": "🧊", "produkty": [
+      {"n":"Warzywa mrożone","e":"🥦"},{"n":"Frytki","e":"🍟"},{"n":"Pierogi","e":"🥟"},
+      {"n":"Pizza mrożona","e":"🍕"},{"n":"Lody","e":"🍦"},{"n":"Owoce mrożone","e":"🫐"},
+      {"n":"Ryba mrożona","e":"🐟"}
+    ]},
+    { "id": "sypkie", "nazwa": "Sypkie i makarony", "ikona": "🍝", "produkty": [
+      {"n":"Makaron","e":"🍝"},{"n":"Ryż","e":"🍚"},{"n":"Kasza gryczana","e":"🌾"},
+      {"n":"Kasza jaglana","e":"🌾"},{"n":"Mąka","e":"🌾"},{"n":"Cukier","e":"🧂"},
+      {"n":"Sól","e":"🧂"},{"n":"Płatki owsiane","e":"🥣"},{"n":"Płatki śniadaniowe","e":"🥣"},
+      {"n":"Kasza manna","e":"🌾"},{"n":"Soczewica","e":"🫘"},{"n":"Fasola","e":"🫘"},
+      {"n":"Drożdże","e":"🍞"},{"n":"Proszek do pieczenia","e":"🧁"}
+    ]},
+    { "id": "konserwy", "nazwa": "Konserwy i sosy", "ikona": "🥫", "produkty": [
+      {"n":"Pomidory w puszce","e":"🥫"},{"n":"Kukurydza","e":"🌽"},{"n":"Ogórki konserwowe","e":"🥒"},
+      {"n":"Ketchup","e":"🍅"},{"n":"Musztarda","e":"🫙"},{"n":"Majonez","e":"🫙"},
+      {"n":"Olej","e":"🫗"},{"n":"Oliwa","e":"🫗"},{"n":"Ocet","e":"🫗"},
+      {"n":"Sos sojowy","e":"🫙"},{"n":"Przecier pomidorowy","e":"🥫"},{"n":"Dżem","e":"🍓"},
+      {"n":"Miód","e":"🍯"},{"n":"Przyprawy","e":"🧂"},{"n":"Bulion","e":"🍲"}
+    ]},
+    { "id": "slodycze", "nazwa": "Słodycze i przekąski", "ikona": "🍫", "produkty": [
+      {"n":"Czekolada","e":"🍫"},{"n":"Ciastka","e":"🍪"},{"n":"Wafle","e":"🍫"},
+      {"n":"Chipsy","e":"🥔"},{"n":"Orzechy","e":"🥜"},{"n":"Bakalie","e":"🍇"},
+      {"n":"Batoniki","e":"🍫"},{"n":"Paluszki","e":"🥨"}
+    ]},
+    { "id": "napoje", "nazwa": "Napoje", "ikona": "🥤", "produkty": [
+      {"n":"Woda","e":"💧"},{"n":"Woda gazowana","e":"💧"},{"n":"Sok","e":"🧃"},
+      {"n":"Kawa","e":"☕"},{"n":"Herbata","e":"🍵"},{"n":"Napój gazowany","e":"🥤"},
+      {"n":"Piwo","e":"🍺"},{"n":"Wino","e":"🍷"}
+    ]},
+    { "id": "chemia", "nazwa": "Chemia i dom", "ikona": "🧻", "produkty": [
+      {"n":"Papier toaletowy","e":"🧻"},{"n":"Ręczniki papierowe","e":"🧻"},
+      {"n":"Płyn do naczyń","e":"🧴"},{"n":"Proszek do prania","e":"🧺"},
+      {"n":"Płyn do płukania","e":"🧺"},{"n":"Worki na śmieci","e":"🗑️"},
+      {"n":"Gąbki","e":"🧽"},{"n":"Mydło","e":"🧼"},{"n":"Szampon","e":"🧴"},
+      {"n":"Pasta do zębów","e":"🪥"},{"n":"Folia spożywcza","e":"📦"},
+      {"n":"Papier do pieczenia","e":"📦"}
+    ]}
+  ]
+}

@@ -1272,3 +1272,116 @@ $('#btn-przepis-sprawdz').onclick = () => {
   if (!linie.length) return alert('Wklej składniki — każdy w nowej linii.');
   pokazPrzepis('Wklejony przepis', '', linie);
 };
+
+/* ======================================================================
+   SKLEP
+
+   Podreczny katalog ulozony jak alejki: dotykasz kafelka i rzecz ladunie
+   na liscie zakupow. Zadnych marek i zadnych cudzych zdjec - same nazwy
+   ogolne i znaczki, ktore widac z daleka przy wozku.
+   ====================================================================== */
+
+let SKLEP = [];
+let dzialAkt = null;
+
+fetch('sklep.json').then(r => r.json()).then(d => {
+  SKLEP = d.dzialy || [];
+  dzialAkt = SKLEP.length ? SKLEP[0].id : null;
+  if ($('#tryb-sklep').style.display !== 'none'){ rysujDzialy(); rysujKafelki(); }
+}).catch(() => { $('#kafelki').innerHTML = '<div class="pusto">Nie udało się wczytać katalogu.</div>'; });
+
+/* Czy ta rzecz jest juz na liscie zakupow? */
+function naLiscie(nazwa){
+  const p = dopasujProdukt(nazwa);
+  if (p && konczySie(p)) return true;
+  return dane.dopiski.some(d => bezOgonkow(d.nazwa) === bezOgonkow(nazwa));
+}
+
+/* Ile tego mamy w domu - null, gdy w ogole tego nie trzymamy. */
+function ileWDomu(nazwa){
+  const p = dopasujProdukt(nazwa);
+  return p ? p : null;
+}
+
+function rysujDzialy(){
+  const szukane = bezOgonkow($('#szukaj-sklep').value || '');
+  const cel = $('#dzialy');
+  if (szukane){ cel.innerHTML = ''; return; }        // przy szukaniu dzialy nie sa potrzebne
+  cel.innerHTML = SKLEP.map(d =>
+    '<button data-dzial="' + d.id + '"' + (d.id === dzialAkt ? ' class="akt"' : '') + '>' +
+      d.ikona + ' ' + bezpieczny(d.nazwa) +
+    '</button>').join('');
+}
+
+function rysujKafelki(){
+  const cel = $('#kafelki');
+  const szukane = bezOgonkow($('#szukaj-sklep').value || '');
+
+  let lista;
+  if (szukane){
+    lista = SKLEP.flatMap(d => d.produkty.map(p => ({ ...p, dzial: d.nazwa })))
+                 .filter(p => bezOgonkow(p.n).includes(szukane));
+  } else {
+    const d = SKLEP.find(x => x.id === dzialAkt) || SKLEP[0];
+    lista = d ? d.produkty : [];
+  }
+
+  if (!lista.length){ cel.innerHTML = '<div class="pusto">Nic takiego tu nie ma.</div>'; return; }
+
+  cel.innerHTML = '<div class="kafelki">' + lista.map(p => {
+    const jest = naLiscie(p.n);
+    const wDomu = ileWDomu(p.n);
+    return '<button class="kaf' + (jest ? ' akt' : '') + '" data-kafel="' + bezpieczny(p.n) + '">' +
+      (jest ? '<span class="ptak">✓</span>' : '') +
+      '<span class="emo">' + p.e + '</span>' +
+      '<span class="nz">' + bezpieczny(p.n) + '</span>' +
+      (wDomu && Number(wDomu.ilosc) > 0
+        ? '<span class="w-domu">w domu: ' + ladnaIlosc(wDomu.ilosc) + '</span>' : '') +
+    '</button>';
+  }).join('') + '</div>';
+}
+
+function dotknijKafel(nazwa){
+  const p = dopasujProdukt(nazwa);
+
+  if (p){
+    p.chce_kupic = !p.chce_kupic;
+    dopiszDoKolejki('zapisz', 'produkty', p);
+    rysujSpizarnie();
+  } else {
+    const byl = dane.dopiski.find(d => bezOgonkow(d.nazwa) === bezOgonkow(nazwa));
+    if (byl){
+      dane.dopiski = dane.dopiski.filter(d => d !== byl);
+      dopiszDoKolejki('skasuj', 'dopiski', byl);
+    } else {
+      const w = { id: nowyId(), nazwa, kupione: false };
+      dane.dopiski.push(w);
+      dopiszDoKolejki('zapisz', 'dopiski', w);
+    }
+  }
+  rysujKafelki(); rysujZakupy();
+}
+
+$('#kafelki').onclick = (e) => {
+  const k = e.target.closest('[data-kafel]');
+  if (k) dotknijKafel(k.dataset.kafel);
+};
+
+$('#dzialy').onclick = (e) => {
+  const b = e.target.closest('[data-dzial]');
+  if (!b) return;
+  dzialAkt = b.dataset.dzial;
+  rysujDzialy(); rysujKafelki();
+};
+
+$('#szukaj-sklep').oninput = () => { rysujDzialy(); rysujKafelki(); };
+
+$('#przel-zakupy').onclick = (e) => {
+  const b = e.target.closest('[data-tryb]');
+  if (!b) return;
+  const sklep = b.dataset.tryb === 'sklep';
+  [...$('#przel-zakupy').children].forEach(x => x.classList.toggle('akt', x === b));
+  $('#tryb-sklep').style.display = sklep ? 'block' : 'none';
+  $('#tryb-lista').style.display = sklep ? 'none' : 'block';
+  if (sklep){ rysujDzialy(); rysujKafelki(); }
+};
