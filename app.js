@@ -3165,7 +3165,89 @@ function rysujPodsumowanieTygodnia(){
       '<tr class="srednia"><th>średnio</th>' + srednie + '</tr>' +
     '</table>' +
     '<div class="notka">Liczone tylko z posiłków, które mają rozpisane składniki. ' +
-    'Dni bez takich posiłków mają kreskę, a nie zero.</div></div>';
+    'Dni bez takich posiłków mają kreskę, a nie zero.</div></div>' +
+    wykresKalorii();
+}
+
+/* ---------------- historia kalorii ----------------
+
+   Czternascie dni wstecz od wybranego dnia. Tydzien to za malo, zeby
+   zobaczyc, czy cos sie uklada w linie; miesiac nie miesci sie na
+   telefonie tak, zeby dalo sie go odczytac.
+
+   Dzien bez wpisow zostaje DZIURA, nie zerem. Zero znaczyloby "nic nie
+   jedli", a prawda jest taka, ze nie wiemy - i linia nie ma prawa z
+   tego robic zjazdu w dol.                                            */
+
+function wykresKalorii(){
+  const DNI = 14, W = 340, H = 150;
+  const L = 34, P = 8, G = 14, D = 26;      // marginesy
+
+  const kto = osobaAkt;
+  const cel = (celDla(kto) || {}).kcal || null;
+
+  const punkty = [];
+  for (let i = DNI - 1; i >= 0; i--){
+    const d = jakoData(przesun(zData(wybranyDzien), -i));
+    const s = sumaOsoby(d, kto);
+    punkty.push({ data: d, kcal: s.maCo ? s.kcal : null });
+  }
+
+  const znane = punkty.filter(p => p.kcal != null);
+  if (znane.length < 2)
+    return '<div class="sekcja"><h2>Historia</h2><div class="notka">' +
+      'Jak uzbiera się kilka dni z wpisanymi posiłkami, pokażę tu linię ' +
+      'kalorii dzień po dniu.</div></div>';
+
+  const maks = Math.max(cel || 0, ...znane.map(p => p.kcal)) * 1.12;
+  const x = (i) => L + (W - L - P) * (i / (DNI - 1));
+  const y = (v) => G + (H - G - D) * (1 - v / maks);
+
+  /* Linia rwie sie na dziurach - laczenie przez brakujacy dzien
+     rysowaloby jedzenie, ktorego nie bylo. */
+  let sciezka = '', otwarte = false;
+  punkty.forEach((p, i) => {
+    if (p.kcal == null){ otwarte = false; return; }
+    sciezka += (otwarte ? ' L' : ' M') + x(i).toFixed(1) + ' ' + y(p.kcal).toFixed(1);
+    otwarte = true;
+  });
+
+  const kropki = punkty.map((p, i) => p.kcal == null ? '' :
+    '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.kcal).toFixed(1) +
+    '" r="3.2" class="kropka"><title>' +
+    zData(p.data).toLocaleDateString('pl-PL', { day:'numeric', month:'long' }) +
+    ': ' + p.kcal + ' kcal</title></circle>').join('');
+
+  const podpisy = punkty.map((p, i) =>
+    (i % 3 === 0 || i === DNI - 1)
+      ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) +
+        '" class="os-x">' + zData(p.data).getDate() + '</text>' : '').join('');
+
+  const liniaCelu = cel && cel <= maks
+    ? '<line x1="' + L + '" y1="' + y(cel).toFixed(1) + '" x2="' + (W - P) +
+      '" y2="' + y(cel).toFixed(1) + '" class="linia-celu"/>' +
+      '<text x="' + L + '" y="' + (y(cel) - 5).toFixed(1) + '" class="opis-celu">cel ' +
+      cel + '</text>'
+    : '';
+
+  const osY = [0, Math.round(maks / 2), Math.round(maks)].map(v =>
+    '<text x="' + (L - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" class="os-y">' +
+    v + '</text>').join('');
+
+  const sr = Math.round(znane.reduce((a, p) => a + p.kcal, 0) / znane.length);
+  const ostatni = znane[znane.length - 1].kcal;
+
+  return '<div class="sekcja"><h2>Historia — ' + bezpieczny(kto) + '</h2>' +
+    '<div class="wykres"><svg viewBox="0 0 ' + W + ' ' + H + '" ' +
+      'preserveAspectRatio="none" role="img" aria-label="kalorie z ostatnich dni">' +
+      osY + liniaCelu +
+      '<path d="' + sciezka + '" class="linia"/>' + kropki + podpisy +
+    '</svg></div>' +
+    '<div class="wykres-pod"><span>Średnio <b>' + sr + ' kcal</b></span>' +
+    '<span>ostatni dzień <b>' + ostatni + ' kcal</b></span></div>' +
+    '<div class="notka">Czternaście dni wstecz. Strzałkami nad dniami ' +
+    'cofniesz się dalej. Dni bez wpisów to przerwy w linii — nie wiemy, ' +
+    'co wtedy jedliście, więc nic nie rysuję.</div></div>';
 }
 
 /* ---------------- zdjecie posilku ---------------- */
