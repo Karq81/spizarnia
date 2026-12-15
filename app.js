@@ -761,9 +761,15 @@ function rysujZakupy(){
   const cel = $('#zakupy-lista');
 
   if (!braki.length && !dane.dopiski.length){
+    const zProgiem = dane.produkty.filter(p => Number(p.minimum) > 0).length;
     cel.innerHTML = '<div class="pusto">Nic nie trzeba kupować. 🎉<br><br>' +
-      'Lista robi się sama: gdy ilość produktu spadnie do ustawionego progu, pojawi się tutaj.<br>' +
-      'Możesz też dorzucić cokolwiek ręcznie — dotknij 🛒 przy produkcie w spiżarni.</div>';
+      (zProgiem === 0
+        ? 'Żaden produkt nie ma jeszcze ustawionego progu, więc lista nie zrobi się sama.<br>' +
+          'Otwórz produkt w spiżarni i wpisz w polu <b>„Kupić, gdy spadnie do”</b>, przy jakiej ilości ' +
+          'mam o nim przypomnieć. Zrób to przy rzeczach, które naprawdę muszą być w domu.'
+        : zProgiem + ' ' + (zProgiem === 1 ? 'produkt ma' : 'produktów ma') + ' ustawiony próg — ' +
+          'pojawią się tutaj same, gdy zaczną się kończyć.') +
+      '<br><br>Możesz też dorzucić cokolwiek ręcznie — dotknij 🛒 przy produkcie w spiżarni.</div>';
     odswiezLicznik();
     return;
   }
